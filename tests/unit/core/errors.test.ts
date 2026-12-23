@@ -30,6 +30,16 @@ describe("errorMessage", () => {
 })
 
 describe("error hints", () => {
+  it("sends an unknown indicator code to indicator search, not to the enum values", () => {
+    for (const message of ["指标 not_a_real_code 不存在", "指标 not_a_real_code 不存在; 指标 nope_two 不存在"]) {
+      const hint = new ApiError(message, "100003").hint
+      expect(hint).toContain("gangtise_indicator_search")
+      expect(hint).not.toContain("枚举")
+    }
+    // 同一条报错还点名了日期参数的问题：归日期那几条规则
+    expect(new ApiError("指标 a_b 不存在; 指标 qte_close 不支持参数 reportDate", "100003").hint).not.toMatch(/^报错点名的指标编码/)
+  })
+
   it("guides 100003 (invalid param value) to check enum spellings — the server does not name the parameter", () => {
     // Server message is English/neutral; the Chinese guidance must come from the hint.
     const message = errorMessage(new ApiError("param invalid", "100003"))

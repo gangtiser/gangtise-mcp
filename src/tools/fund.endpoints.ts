@@ -1,7 +1,7 @@
 import type { EndpointSpec, EndpointTable } from "../core/endpoints.js"
 
-// 整族 0.4 积分/次（与返回行数、基金只数无关），计费 + 可重放会重复扣费，所以全族 no-replay。
-// 返回 `{list}`（对象行，无 total、不分页）；代码查不到时是 `{list: []}`。单次超过 10000 行时整批报
+// 0.4 积分/次（与返回行数、基金只数无关），计费 + 可重放会重复扣费，所以全族 no-replay。末尾的 strategy-operation
+// 另有单价、带 total、自动翻页，下面几句说的是其余十八个。返回 `{list}`（对象行，无 total、不分页）；代码查不到时是 `{list: []}`。单次超过 10000 行时整批报
 // 100006，不返回截断的部分，所以没有截断要标。
 function fund(path: string, description: string): EndpointSpec {
   return { method: "POST", path, kind: "json", description, billing: { kind: "fixed", per: "call", price: 0.4 }, retry: "no-replay", expects: "list" }
@@ -28,4 +28,17 @@ export const fundEndpoints: EndpointTable = {
   "fund.etf-pcf-header": fund(`${F}/etf-pcf-header`, "Query ETF creation/redemption parameters (latest trade date)"),
   "fund.etf-pcf-components": fund(`${F}/etf-pcf-components`, "Query the ETF creation/redemption component list (latest trade date)"),
   "fund.etf-share-change": fund(`${F}/etf-share-change`, "Query ETF shares and scale per trade date"),
+  // 一行 = 一只基金代码 × 一份公告：同一份公告对 A / C 等份额各出一行，sourceId 单独认不出一行。
+  "fund.strategy-operation": {
+    method: "POST",
+    path: "/application/open-ai/fund/strategy-operation",
+    kind: "json",
+    description: "AI digest of a fund's stated strategy, operations, market view and outlook, from its prospectus and periodic reports",
+    billing: { kind: "fixed", per: "call", price: 5 },
+    pagination: { mode: "offset", maxPageSize: 100 },
+    rowId: ["fundCode", "source.sourceId"],
+    retry: "no-replay",
+    timeoutMs: 120_000,
+    expects: "list",
+  },
 }

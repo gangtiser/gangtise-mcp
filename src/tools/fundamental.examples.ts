@@ -1,29 +1,23 @@
-import type { ExampleResponder, ToolExamples } from "../mcp/contract.examples.js"
-
-/** 所问的每个财年各回一行年报（数据齐全的常见情形：不触发对更早年份的单查）。 */
-const yearRows: ExampleResponder = (req) => {
-  const years = ((req.body as { fiscalYear?: number[] } | undefined)?.fiscalYear ?? [])
-  return { data: { total: years.length, list: years.map((year) => ({ endDate: `${year}1231`, fiscalYear: String(year), period: `${year}年年报` })) } }
-}
+import type { ToolExamples } from "../mcp/contract.examples.js"
 
 export const fundamentalExamples: ToolExamples = {
   gangtise_income_statement: [
-    { title: "A 股累计", args: { securityCode: "600519.SH", fiscalYear: [2024, 2025], period: ["annual"], reportType: ["consolidated"], fieldList: ["announcementDate", "opRevenue"] }, expect: { requests: [{ method: "POST", path: "/application/open-fundamental/financial-report/income-statement/accumulated", body: { securityCode: "600519.SH", fiscalYear: [2024, 2025], period: ["annual"], reportType: ["consolidated"], fieldList: ["announcementDate", "opRevenue"] } }] }, upstream: yearRows },
+    { title: "A 股累计", args: { securityCode: "600519.SH", fiscalYear: [2024, 2025], period: ["annual"], reportType: ["consolidated"], fieldList: ["announcementDate", "opRevenue"] }, expect: { requests: [{ method: "POST", path: "/application/open-fundamental/financial-report/income-statement/accumulated", body: { securityCode: "600519.SH", fiscalYear: [2024, 2025], period: ["annual"], reportType: ["consolidated"], fieldList: ["announcementDate", "opRevenue"] } }] } },
     { title: "A 股配港股的 period 本地拒绝", args: { securityCode: "600519.SH", fiscalYear: [2025], period: ["h1"] }, expect: { rejects: /A股报表的 period 只收/ } },
     { title: "只给 fiscalYear 放行（返回该年各期）", args: { securityCode: "600519.SH", fiscalYear: [2019] }, expect: { requests: [{ method: "POST", path: "/application/open-fundamental/financial-report/income-statement/accumulated", body: { securityCode: "600519.SH", fiscalYear: [2019] } }] } },
     { title: "fiscalYear 配 period=latest：零请求拒绝（返回的是全部报告里的最新一期）", args: { securityCode: "600519.SH", fiscalYear: [2019], period: ["latest"] }, expect: { rejects: /只给 latest 时本接口返回全部报告里的最新一期/, requests: [] } },
     { title: "日期区间配 period=latest 同样拒绝", args: { securityCode: "00700.HK", startDate: "2019-01-01", endDate: "2019-12-31", period: ["latest"] }, expect: { rejects: /只给 latest/, requests: [] } },
     { title: "只给 period 放行（返回该类全部报告）", args: { securityCode: "600519.SH", period: ["annual"] }, expect: { requests: [{ method: "POST", path: "/application/open-fundamental/financial-report/income-statement/accumulated", body: { securityCode: "600519.SH", period: ["annual"] } }] } },
-    { title: "什么都不给放行（返回全部历史报告期）", args: { securityCode: "600519.SH" }, expect: { requests: [{ method: "POST", path: "/application/open-fundamental/financial-report/income-statement/accumulated", body: { securityCode: "600519.SH" } }] } },
+    { title: "什么都不给放行（返回可查范围内的全部报告期）", args: { securityCode: "600519.SH" }, expect: { requests: [{ method: "POST", path: "/application/open-fundamental/financial-report/income-statement/accumulated", body: { securityCode: "600519.SH" } }] } },
     { title: "只给 period=latest 放行", args: { securityCode: "600519.SH", period: ["latest"] }, expect: { requests: [{ method: "POST", path: "/application/open-fundamental/financial-report/income-statement/accumulated", body: { securityCode: "600519.SH", period: ["latest"] } }] } },
     { title: "只给 endDate 配 period 放行", args: { securityCode: "600519.SH", endDate: "2019-12-31", period: ["annual"] }, expect: { requests: [{ method: "POST", path: "/application/open-fundamental/financial-report/income-statement/accumulated", body: { securityCode: "600519.SH", endDate: "2019-12-31", period: ["annual"] } }] } },
-    { title: "只给一端日期配 period 放行；区间内一期都没有时单查 startDate 那一天确认是否早于可查范围", args: { securityCode: "600519.SH", startDate: "2019-01-01", period: ["annual"] }, expect: { requests: [{ method: "POST", path: "/application/open-fundamental/financial-report/income-statement/accumulated", body: { securityCode: "600519.SH", startDate: "2019-01-01", period: ["annual"] } }, { method: "POST", path: "/application/open-fundamental/financial-report/income-statement/accumulated", body: { securityCode: "600519.SH", startDate: "2019-01-01", endDate: "2019-01-01" } }] } },
+    { title: "只给 startDate 配 period 放行", args: { securityCode: "600519.SH", startDate: "2019-01-01", period: ["annual"] }, expect: { requests: [{ method: "POST", path: "/application/open-fundamental/financial-report/income-statement/accumulated", body: { securityCode: "600519.SH", startDate: "2019-01-01", period: ["annual"] } }] } },
     { title: "A 股单季口径：第二季度写 interim", args: { securityCode: "600519.SH", quarterly: true, fiscalYear: [2025], period: ["interim"] }, expect: { requests: [{ method: "POST", path: "/application/open-fundamental/financial-report/income-statement/quarterly", body: { securityCode: "600519.SH", fiscalYear: [2025], period: ["interim"] } }] } },
     { title: "单季口径不收 q2", args: { securityCode: "600519.SH", quarterly: true, fiscalYear: [2025], period: ["q2"] }, expect: { rejects: /at period/, requests: [] } },
     { title: "港股按后缀路由，reportType 照常下发", args: { securityCode: "00700.HK", fiscalYear: [2025], period: ["h1"], reportType: ["consolidated"] }, expect: { requests: [{ method: "POST", path: "/application/open-fundamental/financial-report/income-statement/hk", body: { securityCode: "00700.HK", fiscalYear: [2025], period: ["h1"], reportType: ["consolidated"] } }] } },
     { title: "美股按后缀路由", args: { securityCode: "TSLA.O", fiscalYear: [2025], period: ["nsd"] }, expect: { requests: [{ method: "POST", path: "/application/open-fundamental/financial-report/income-statement/us", body: { securityCode: "TSLA.O", fiscalYear: [2025], period: ["nsd"] } }] } },
-    { title: "美股多个财年一次请求", args: { securityCode: "AAPL.O", fiscalYear: [2024, 2025], period: ["annual"] }, expect: { requests: [{ method: "POST", path: "/application/open-fundamental/financial-report/income-statement/us", body: { securityCode: "AAPL.O", fiscalYear: [2024, 2025], period: ["annual"] } }] }, upstream: yearRows },
-    { title: "美股不给年份与日期放行（返回全部历史报告期）", args: { securityCode: "AAPL.O", period: ["annual"] }, expect: { requests: [{ method: "POST", path: "/application/open-fundamental/financial-report/income-statement/us", body: { securityCode: "AAPL.O", period: ["annual"] } }] } },
+    { title: "美股多个财年一次请求", args: { securityCode: "AAPL.O", fiscalYear: [2024, 2025], period: ["annual"] }, expect: { requests: [{ method: "POST", path: "/application/open-fundamental/financial-report/income-statement/us", body: { securityCode: "AAPL.O", fiscalYear: [2024, 2025], period: ["annual"] } }] } },
+    { title: "美股不给年份与日期放行（返回可查范围内的全部报告期）", args: { securityCode: "AAPL.O", period: ["annual"] }, expect: { requests: [{ method: "POST", path: "/application/open-fundamental/financial-report/income-statement/us", body: { securityCode: "AAPL.O", period: ["annual"] } }] } },
     { title: "美股只给 latest 放行", args: { securityCode: "AAPL.O", period: ["latest"] }, expect: { requests: [{ method: "POST", path: "/application/open-fundamental/financial-report/income-statement/us", body: { securityCode: "AAPL.O", period: ["latest"] } }] } },
     { title: "单季口径配港股本地拒绝", args: { securityCode: "00700.HK", quarterly: true }, expect: { rejects: /单季口径（quarterly）只有 A 股有/ } },
     { title: "单季口径配港股且年份配 latest：一并报出", args: { securityCode: "00700.HK", quarterly: true, fiscalYear: [2025], period: ["latest"] }, expect: { rejects: /只有 A 股有.*只给 latest/, requests: [] } },
@@ -31,7 +25,7 @@ export const fundamentalExamples: ToolExamples = {
     { title: "认不出后缀且年份配 latest：一并报出", args: { securityCode: "600519", fiscalYear: [2025], period: ["latest"] }, expect: { rejects: /后缀判断市场.*只给 latest/, requests: [] } },
   ],
   gangtise_income_statement_quarterly: [
-    { title: "A 股单季（单查 startDate 走同一个单季端点）", args: { securityCode: "600519.SH", period: ["interim"], startDate: "2024-01-01", endDate: "2025-12-31" }, expect: { requests: [{ method: "POST", path: "/application/open-fundamental/financial-report/income-statement/quarterly", body: { securityCode: "600519.SH", startDate: "2024-01-01", endDate: "2025-12-31", period: ["interim"] } }, { method: "POST", path: "/application/open-fundamental/financial-report/income-statement/quarterly", body: { securityCode: "600519.SH", startDate: "2024-01-01", endDate: "2024-01-01" } }] } },
+    { title: "A 股单季", args: { securityCode: "600519.SH", period: ["interim"], startDate: "2024-01-01", endDate: "2025-12-31" }, expect: { requests: [{ method: "POST", path: "/application/open-fundamental/financial-report/income-statement/quarterly", body: { securityCode: "600519.SH", startDate: "2024-01-01", endDate: "2025-12-31", period: ["interim"] } }] } },
   ],
   gangtise_balance_sheet: [
     { title: "港股按后缀路由", args: { securityCode: "00700.HK", fiscalYear: [2025], period: ["h2"] }, expect: { requests: [{ method: "POST", path: "/application/open-fundamental/financial-report/balance-sheet/hk", body: { securityCode: "00700.HK", fiscalYear: [2025], period: ["h2"] } }] } },
@@ -44,7 +38,7 @@ export const fundamentalExamples: ToolExamples = {
     { title: "A 股累计", args: { securityCode: "600519.SH", fiscalYear: [2025], period: ["q3"] }, expect: { requests: [{ method: "POST", path: "/application/open-fundamental/financial-report/cash-flow-statement/accumulated", body: { securityCode: "600519.SH", fiscalYear: [2025], period: ["q3"] } }] } },
   ],
   gangtise_cash_flow_quarterly: [
-    { title: "A 股单季", args: { securityCode: "600519.SH", fiscalYear: [2025], period: ["annual", "latest"] }, expect: { requests: [{ method: "POST", path: "/application/open-fundamental/financial-report/cash-flow-statement/quarterly", body: { securityCode: "600519.SH", fiscalYear: [2025], period: ["annual", "latest"] } }] }, upstream: yearRows },
+    { title: "A 股单季", args: { securityCode: "600519.SH", fiscalYear: [2025], period: ["annual", "latest"] }, expect: { requests: [{ method: "POST", path: "/application/open-fundamental/financial-report/cash-flow-statement/quarterly", body: { securityCode: "600519.SH", fiscalYear: [2025], period: ["annual", "latest"] } }] } },
     { title: "legacy 单季：日期区间配 period latest 同样零请求拒绝", args: { securityCode: "600519.SH", startDate: "2020-01-01", endDate: "2020-12-31", period: ["latest"] }, expect: { rejects: /只给 latest/, requests: [] } },
   ],
   gangtise_main_business: [
@@ -79,7 +73,7 @@ export const fundamentalExamples: ToolExamples = {
     { title: "美股", args: { securityCode: "TSLA.O", fiscalYear: [2025], period: ["annual"], reportType: ["consolidated"] }, expect: { requests: [{ method: "POST", path: "/application/open-fundamental/financial-report/balance-sheet/us", body: { securityCode: "TSLA.O", fiscalYear: [2025], period: ["annual"], reportType: ["consolidated"] } }] } },
   ],
   gangtise_cash_flow_us: [
-    { title: "legacy 美股多个财年一次请求", args: { securityCode: "TSLA.O", fiscalYear: [2023, 2024] }, expect: { requests: [{ method: "POST", path: "/application/open-fundamental/financial-report/cash-flow-statement/us", body: { securityCode: "TSLA.O", fiscalYear: [2023, 2024] } }] }, upstream: yearRows },
+    { title: "legacy 美股多个财年一次请求", args: { securityCode: "TSLA.O", fiscalYear: [2023, 2024] }, expect: { requests: [{ method: "POST", path: "/application/open-fundamental/financial-report/cash-flow-statement/us", body: { securityCode: "TSLA.O", fiscalYear: [2023, 2024] } }] } },
     { title: "美股", args: { securityCode: "TSLA.O", fiscalYear: [2025], period: ["q1"], fieldList: ["announcementDate"] }, expect: { requests: [{ method: "POST", path: "/application/open-fundamental/financial-report/cash-flow-statement/us", body: { securityCode: "TSLA.O", fiscalYear: [2025], period: ["q1"], fieldList: ["announcementDate"] } }] } },
   ],
   gangtise_valuation_analysis: [

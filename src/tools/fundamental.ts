@@ -5,14 +5,13 @@ import { contentResult } from "../mcp/handler.js"
 import { normalizeRows } from "../core/normalize.js"
 import { markPartial } from "../core/partial.js"
 import { withNote } from "../core/lateStart.js"
-import { currentSignal, runWithRequestContext } from "../core/requestContext.js"
 import { dateString, today } from "../core/dateContext.js"
 import { estimateTradingDays } from "../core/batch.js"
 import { ENDPOINTS, perRowBilling } from "../core/endpoints.js"
 import { assertWithinCostLimit } from "../core/paginate.js"
 import { nonEmptyString, uniqueFieldList, enumList } from "../mcp/schemas.js"
 import { parseSecurityCode } from "../core/securityCode.js"
-import { ApiError, ValidationError } from "../core/errors.js"
+import { ValidationError } from "../core/errors.js"
 import { fundamentalEndpoints } from "./fundamental.endpoints.js"
 import type { GangtiseClient } from "../core/client.js"
 
@@ -29,11 +28,16 @@ const dateRange = {
   startDate: dateString.optional(),
   endDate: dateString.optional(),
 }
+/** 三表与十大股东的日期区间。 */
+const reportDateRange = {
+  startDate: dateString.optional().describe("YYYY-MM-DD。只给 endDate 时只返回其前约三年的报告期，要更早的须同时给 startDate"),
+  endDate: dateString.optional(),
+}
 const fiscalYearList = (desc: string) => enumList(z.number().int()).optional().describe(desc)
-const ALL_HISTORY = "period、fiscalYear 与日期区间都不传时返回全部历史报告期"
+const ALL_HISTORY = "period、fiscalYear 与日期区间都不传时返回账号可查范围内的全部报告期；所问年份或日期早于可查起点时整条报 110003（报错写明起点）"
 const LATEST_ONLY = "只要最新一期传 period: ['latest']"
 const fiscalYear = fiscalYearList(`财年列表，如 [2023, 2024]。${ALL_HISTORY}，${LATEST_ONLY}`)
-const COMPANY_FISCAL_YEAR = "按公司财年（即返回行的 fiscalYear），按期末所在自然年取改用日期区间"
+const COMPANY_FISCAL_YEAR = "按公司财年（即返回行的 fiscalYear），按期末所在自然年取改用日期区间；可查起点落在某一财年中间时，该年只返回起点之后的报告期、不报错"
 const fiscalYearStatement = fiscalYearList(`财年列表，如 [2023, 2024]；港股、美股${COMPANY_FISCAL_YEAR}。${ALL_HISTORY}，${LATEST_ONLY}`)
 const fiscalYearOverseas = fiscalYearList(`财年列表，如 [2023, 2024]，${COMPANY_FISCAL_YEAR}。${ALL_HISTORY}，${LATEST_ONLY}`)
 const fieldList = uniqueFieldList("指定返回字段")
@@ -128,12 +132,12 @@ function isoDay(value: unknown): string | undefined {
   return /^\d{8}$/.test(text) ? `${text.slice(0, 4)}-${text.slice(4, 6)}-${text.slice(6, 8)}` : /^\d{4}-\d{2}-\d{2}/.test(text) ? text.slice(0, 10) : undefined
 }
 
-/** period 含 latest 时那一期不受 fiscalYear 与日期约束：与其他取值同传时 A 股报表与十大股东另加上最新一期，所问年份整段早于
- *  账号可查范围时三表各市场都只回最新一期（A39 余下的形态；只给 latest 的已由 periodRangeProblem 拒掉）。结果里有所问范围之外的
- *  报告期就写 `_note`；每一行都判得出、又都在范围外时说明范围内一期也没有、去掉 latest 也取不到。latest 守住年份与日期后
- *  自然不再出现。没有日期 / 年份的行不判（不拿期末的自然年推非 12 月财年），有这种行时也不说范围内一期都没有。十大股东按年份取
- *  不受账号可查下界约束（A43），`yearsWindowed: false` 时不把范围内没有归到账号范围上。 */
-function latestOutsideNote(rows: Row[], body: Row, dateOf: DateOf, yearOf: YearOf, yearsWindowed = true): string | undefined {
+/** period 含 latest 时那一期不受 fiscalYear 与日期约束：与其他取值同传时各市场的三表与十大股东都另加上最新一期（A39 余下的形态；
+ *  只给 latest 的已由 periodRangeProblem 拒掉）。结果里有所问范围之外的报告期就写 `_note`；每一行都判得出、又都在范围外时说明范围内
+ *  一期也没有、去掉 latest 也取不到。所问年份或日期早于账号可查起点时本接口整条报 110003，走不到这里；只有起点落在某一财年中间时，
+ *  那一年起点之前的报告期不返回、不报错，所以按年份问时把它也列为可能的原因。latest 守住年份与日期后自然不再出现。没有日期 / 年份的
+ *  行不判（不拿期末的自然年推非 12 月财年），有这种行时也不说范围内一期都没有。 */
+function latestOutsideNote(rows: Row[], body: Row, dateOf: DateOf, yearOf: YearOf): string | undefined {
   if (!(Array.isArray(body.period) && body.period.includes("latest"))) return undefined
   const start = body.startDate as string | undefined
   const end = body.endDate as string | undefined
@@ -150,79 +154,8 @@ function latestOutsideNote(rows: Row[], body: Row, dateOf: DateOf, yearOf: YearO
   const asked = dated ? "日期区间" : " fiscalYear "
   const head = `期末 ${outside.join("、")} 的报告期不在所问的${asked}内：period 里的 latest 不受年份与日期约束，取的是全部报告里的最新一期`
   return outsideRows.length === rows.length
-    ? `${head}；所问${asked}内一期也没有返回，可能是公司那时还没有报告${dated || yearsWindowed ? "，也可能是整段早于账号可查的历史范围" : ""}，去掉 latest 也取不到。`
+    ? `${head}；所问${asked}内一期也没有返回，可能是公司那时还没有报告${dated ? "" : "，也可能是账号可查起点落在这一财年中间、所问的报告期在起点之前"}，去掉 latest 也取不到。`
     : `${head}。只要所问范围就去掉 latest。`
-}
-
-/** 这一天（或这个财年）是否早于账号可查的下界：报表起止同为那一天、或只给那个 fiscalYear 单查，早于下界时本接口报 110003，
- *  界内不报错，与证券、period、口径无关。别的错误、超时都不下结论。 */
-async function beforeWindow(client: GangtiseClient, endpointKey: string, body: Row, probe: Row): Promise<boolean> {
-  try {
-    await client.call(endpointKey, { securityCode: body.securityCode, ...probe })
-    return false
-  } catch (error) {
-    return error instanceof ApiError && error.code === "110003"
-  }
-}
-
-/** 单查的截止时间，从工具调用开始算：主请求本身可能连重试拖到客户端的等待上限（约 60 s）附近，从单查开始算会超。 */
-const PROBE_BUDGET_MS = 5_000
-
-/** 一轮单查：到 `deadline`、或 `stop` 中止（主请求失败）时不再等，返回 `fallback`（不下结论），主结果照常交回。到点直接交回、
- *  不靠中止——单查碰上 token 失效时等的是共享登录，中止信号停不下那段等待，登录照常留给别的请求；同时中止在飞的单查请求与退避。 */
-function probeUntil<T>(deadline: number, stop: AbortSignal, fallback: T, fn: () => Promise<T>): Promise<T> {
-  const ms = deadline - Date.now()
-  const parent = currentSignal()
-  if (ms <= 0 || stop.aborted || parent?.aborted) return Promise.resolve(fallback)
-  const signal = AbortSignal.any([AbortSignal.timeout(ms), stop, ...(parent ? [parent] : [])])
-  const work = runWithRequestContext(signal, fn).catch(() => fallback)
-  const expired = new Promise<T>((resolve) => signal.addEventListener("abort", () => resolve(fallback), { once: true }))
-  return Promise.race([work, expired])
-}
-
-/** 按日期或年份取时，早于账号可查下界的报告期不返回、不报错（三表整段在外才报 110003），看着像那几年没有报告（A43）。从返回行
- *  判不出是被截断还是公司那几期本来没有，所以问服务端，报 110003 才写 `_note`，且只说接口确认了的：起点早于可查范围、返回的只是
- *  范围内的部分。范围内仍没有的是公司那时没有报告，提示不把它算成截断；有判不了日期 / 年份的行时，从行里推的那半句不说。
- *  单查都在工具调用开始后 5 s 内（`probeUntil`），过了就不下结论；主请求失败时中止单查。
- *  - 按日期：与主请求同时单查 startDate 那一天（`startCut`）。起止同一天时主请求成功就说明那天可查（日期整段在外时带 latest 也报
- *    110003，A39），不用问；只给 endDate 不判。
- *  - 按年份：比最早返回年份更早的那几年（一年都没返回时是全部）按从早到晚二分单查——下界是日期，早于它的年份排在前面。不带 latest
- *    时主请求成功就说明所问最晚的那年可查，不用问；带 latest 时整段在外也只回最新一期、不报错（A39），照样要问。
- *  十大股东单日查询界内界外都是 0 行，问不出下界，不判。与 CLI 的 noteCutAtWindow 同一思路。 */
-function startCutNote(rows: Row[], body: Row, cut: boolean): string | undefined {
-  if (!cut) return undefined
-  const start = body.startDate as string
-  const end = body.endDate as string | undefined
-  const days = rows.map(statementDate)
-  const first = days.filter((day): day is string => day !== undefined && day >= start && (!end || day <= end)).sort()[0]
-  const tail = days.includes(undefined) ? "" : first ? `（最早一期 ${first}）` : "，区间内一期也没有返回"
-  return `startDate ${start} 早于账号可查的历史范围：范围之前的报告期本接口不返回、不报错，返回的只是可查范围内的部分${tail}。`
-}
-
-async function yearsCutNote(client: GangtiseClient, endpointKey: string, body: Row, rows: Row[], deadline: number, stop: AbortSignal): Promise<string | undefined> {
-  if (body.startDate !== undefined || body.endDate !== undefined) return undefined
-  const requested = Array.isArray(body.period) ? body.period.map(String) : []
-  if (requested.length > 0 && requested.every((p) => p === "latest")) return undefined
-  const years = [...new Set(Array.isArray(body.fiscalYear) ? body.fiscalYear.map(Number) : [])].sort((a, b) => a - b)
-  if (years.length === 0) return undefined
-  const rowYears = rows.map(statementYear)
-  const returned = rowYears.filter((year) => year !== undefined && years.includes(Number(year))).map(Number)
-  const earliest = returned.length > 0 ? Math.min(...returned) : undefined
-  const below = earliest ?? (requested.includes("latest") ? Infinity : years[years.length - 1])
-  const missing = years.filter((year) => year < below)
-  if (missing.length === 0) return undefined
-  const cut = await probeUntil(deadline, stop, 0, async () => {
-    let lo = 0
-    for (let hi = missing.length; lo < hi; ) {
-      const mid = (lo + hi) >> 1
-      if (await beforeWindow(client, endpointKey, body, { fiscalYear: [missing[mid]] })) lo = mid + 1
-      else hi = mid
-    }
-    return lo
-  })
-  if (cut === 0) return undefined
-  const tail = earliest !== undefined && !rowYears.includes(undefined) ? `；返回的最早是 ${earliest}` : ""
-  return `fiscalYear ${missing.slice(0, cut).join("、")} 早于账号可查的历史范围，本接口对范围外的年份不返回、不报错${tail}。`
 }
 
 const endDateOf = (row: unknown) => String((row as Row | null)?.endDate ?? "")
@@ -232,35 +165,22 @@ const statementYear = (row: Row) => (row.fiscalYear === undefined || row.fiscalY
 const holderDate = (row: Row) => isoDay(row.reportPeriod)
 const holderYear = (row: Row) => holderDate(row)?.slice(0, 4)
 
-/** 三表共用：本接口多期按 endDate 升序返回，这里改成降序（最新在前）；latest 取到范围外、区间开头被账号可查范围截断时写 `_note`。 */
+/** 三表共用：本接口多期按 endDate 升序返回，这里改成降序（最新在前）；latest 取到范围外时写 `_note`。 */
 async function callStatement(client: GangtiseClient, endpointKey: string, body: Record<string, unknown>): Promise<unknown> {
-  const deadline = Date.now() + PROBE_BUDGET_MS
-  const stop = new AbortController()
-  const start = body.startDate as string | undefined
-  const startCut = start !== undefined && start !== body.endDate ? probeUntil(deadline, stop.signal, false, () => beforeWindow(client, endpointKey, body, { startDate: start, endDate: start })) : undefined
-  let result: unknown
-  try {
-    result = normalizeRows(await client.call(endpointKey, body))
-  } catch (error) {
-    stop.abort()
-    throw error
-  }
+  const result = normalizeRows(await client.call(endpointKey, body))
   const list = listOf(result)
   if (!list) return result
   const sorted = [...list].sort(byEndDateDesc)
-  const rows = sorted.filter(isRow)
   const shaped = Array.isArray(result) ? { list: sorted } : { ...(result as Row), list: sorted }
-  const cutNote = startCut ? startCutNote(rows, body, await startCut) : await yearsCutNote(client, endpointKey, body, rows, deadline, stop.signal)
-  return withNote(shaped, latestOutsideNote(rows, body, statementDate, statementYear), cutNote)
+  return withNote(shaped, latestOutsideNote(sorted.filter(isRow), body, statementDate, statementYear))
 }
 
-/** 十大股东：latest 取到范围外时写 `_note`（按年份取不受账号可查下界约束）；区间开头被截断问不出，不判，空结果提示写明。 */
+/** 十大股东：latest 取到范围外时写 `_note`。 */
 async function callTopHolders(client: GangtiseClient, endpointKey: string, body: Record<string, unknown>): Promise<unknown> {
   const result = normalizeRows(await client.call(endpointKey, body))
   const list = listOf(result)
   if (!list) return result
-  const rows = list.filter(isRow)
-  return withNote(Array.isArray(result) ? { list } : { ...(result as Row), list }, latestOutsideNote(rows, body, holderDate, holderYear, false))
+  return withNote(Array.isArray(result) ? { list } : { ...(result as Row), list }, latestOutsideNote(list.filter(isRow), body, holderDate, holderYear))
 }
 
 function requirePeriodWithRange(body: Record<string, unknown>): Record<string, unknown> {
@@ -294,7 +214,7 @@ function statementSpec(config: {
     paginated: false,
     inputSchema: {
       securityCode: nonEmptyString.describe("证券代码，按后缀选市场：A股 .SH/.SZ/.BJ（如 600519.SH）、港股 .HK（5 位数字前补零，如 00700.HK）、美股 .O/.N/.A（如 TSLA.O）"),
-      ...dateRange,
+      ...reportDateRange,
       fiscalYear: fiscalYearStatement,
       period: enumList(z.enum(STATEMENT_PERIOD_VALUES)).optional().describe("按市场取值：A股 q1/interim/q3/annual/latest（quarterly=true 时同名取值按单季：interim=第二季度、annual=第四季度）；港股 q1/h1/q3/h2/nsd/annual/latest；美股 q1/h1/q3/nsd/annual/latest（interim/h1=中报 h2=下半年报 nsd=不规则跨度）"),
       ...(endpoints.cnQuarterly ? { quarterly: z.boolean().optional().describe("true=A股单季口径（港股、美股没有）；返回行的 period 仍是报告名（如「2025年报」即第四季度单季），数值是该季单季值，不是累计") } : {}),
@@ -349,7 +269,7 @@ export const specs: JsonToolSpec[] = [
     paginated: false,
     inputSchema: {
       securityCode,
-      ...dateRange,
+      ...reportDateRange,
       fiscalYear,
       period: quarterlyPeriodEnum,
       reportType: reportTypeEnum,
@@ -376,7 +296,7 @@ export const specs: JsonToolSpec[] = [
     paginated: false,
     inputSchema: {
       securityCode,
-      ...dateRange,
+      ...reportDateRange,
       fiscalYear,
       period: quarterlyPeriodEnum,
       reportType: reportTypeEnum,
@@ -388,7 +308,7 @@ export const specs: JsonToolSpec[] = [
   {
     name: "gangtise_main_business",
     tier: "core",
-    description: "查询 A 股主营业务构成（按产品、行业或地区拆分）。同一报告期可能同时有汇总项（总计、上级分类）与其下级分类的行，整列求和会重复计算；该期未披露的分类各列为 null。",
+    description: "查询 A 股主营业务构成（按产品、行业或地区拆分）。同一报告期可能同时有汇总项（总计、上级分类）与其下级分类的行，整列求和会重复计算；该期未披露的分类各列为 null。只给 endDate 时只取其前约一年；较早的报告期可能不返回也不报错，区间内 0 行不等于公司没有披露。",
     endpointKey: "fundamental.main-business",
     paginated: false,
     inputSchema: {
@@ -408,13 +328,13 @@ export const specs: JsonToolSpec[] = [
     inputSchema: {
       securityCode,
       holderType: z.enum(["top10", "top10Float"]).describe("top10=前十大股东 | top10Float=前十大流通股东（必填）"),
-      ...dateRange,
+      ...reportDateRange,
       fiscalYear,
       period: periodEnum,
     },
     transformBody: requirePeriodWithRange,
     call: callTopHolders,
-    emptyHint: "0 行结果：可能该条件下确无数据；按日期区间查时，整段早于账号可查的历史范围也是空结果、不报错，把区间往后挪再查；也可能是代码不对——本工具只查 A 股（代码含 .SH / .SZ / .BJ 后缀），可用 gangtise_securities_search 核实。",
+    emptyHint: "0 行结果：可能该条件下确无数据；也可能是代码不对——本工具只查 A 股（代码含 .SH / .SZ / .BJ 后缀），可用 gangtise_securities_search 核实。",
   },
   {
     name: "gangtise_earning_forecast",
@@ -443,7 +363,7 @@ export const specs: JsonToolSpec[] = [
     paginated: false,
     inputSchema: {
       securityCode: securityCodeHk,
-      ...dateRange,
+      ...reportDateRange,
       fiscalYear: fiscalYearOverseas,
       period: hkPeriodEnum,
       reportType: reportTypeEnum,
@@ -460,7 +380,7 @@ export const specs: JsonToolSpec[] = [
     paginated: false,
     inputSchema: {
       securityCode: securityCodeHk,
-      ...dateRange,
+      ...reportDateRange,
       fiscalYear: fiscalYearOverseas,
       period: hkPeriodEnum,
       reportType: reportTypeEnum,
@@ -477,7 +397,7 @@ export const specs: JsonToolSpec[] = [
     paginated: false,
     inputSchema: {
       securityCode: securityCodeHk,
-      ...dateRange,
+      ...reportDateRange,
       fiscalYear: fiscalYearOverseas,
       period: hkPeriodEnum,
       reportType: reportTypeEnum,
@@ -494,7 +414,7 @@ export const specs: JsonToolSpec[] = [
     paginated: false,
     inputSchema: {
       securityCode: securityCodeUs,
-      ...dateRange,
+      ...reportDateRange,
       fiscalYear: fiscalYearOverseas,
       period: usPeriodEnum,
       reportType: reportTypeEnum,
@@ -511,7 +431,7 @@ export const specs: JsonToolSpec[] = [
     paginated: false,
     inputSchema: {
       securityCode: securityCodeUs,
-      ...dateRange,
+      ...reportDateRange,
       fiscalYear: fiscalYearOverseas,
       period: usPeriodEnum,
       reportType: reportTypeEnum,
@@ -528,7 +448,7 @@ export const specs: JsonToolSpec[] = [
     paginated: false,
     inputSchema: {
       securityCode: securityCodeUs,
-      ...dateRange,
+      ...reportDateRange,
       fiscalYear: fiscalYearOverseas,
       period: usPeriodEnum,
       reportType: reportTypeEnum,

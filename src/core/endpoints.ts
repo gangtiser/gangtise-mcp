@@ -110,10 +110,21 @@ export interface EndpointDefinition {
   fileOnSuccess?: true
 }
 
-/** 按条计费且有单价的端点的计费声明：分页层的积分预估保护与分页工具的 `confirmCost` 参数都由它派生。 */
+/** 按条计费且有单价的端点的计费声明：按 ID 批量取正文、按区间预估的盈利预测据此估算积分。 */
 export function perRowBilling(endpoint: Pick<EndpointDefinition, "billing">): Extract<Billing, { kind: "fixed" }> | undefined {
   const billing = endpoint.billing
   return billing?.kind === "fixed" && billing.per === "row" && billing.price > 0 ? billing : undefined
+}
+
+/** 自动翻页的列表怎么估积分：按条计费的一行一计；按次计费的一页一次请求、一次一计（`rowsPerCall` 是一次最多取的行数）。
+ *  分页层的积分预估保护与分页工具的 `confirmCost` 参数都由它派生；免费与未公布单价的返回 undefined。 */
+export interface PagedBilling { price: number; unit?: string; rowsPerCall?: number }
+
+export function pagedBilling(endpoint: Pick<EndpointDefinition, "billing" | "pagination">): PagedBilling | undefined {
+  const { billing, pagination } = endpoint
+  if (pagination?.mode !== "offset" || billing?.kind !== "fixed" || billing.price <= 0) return undefined
+  if (billing.per === "row") return billing
+  return billing.per === "call" ? { price: billing.price, rowsPerCall: pagination.maxPageSize } : undefined
 }
 
 /** 端点表里的一条：键即端点键，`key` 字段由汇总时补上。 */

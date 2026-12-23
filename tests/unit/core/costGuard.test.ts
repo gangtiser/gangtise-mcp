@@ -28,7 +28,7 @@ function server(total: number | (() => number)) {
 const CHEAP = endpoint({ kind: "fixed", per: "row", price: 0.1 })
 const PRICEY = endpoint({ kind: "fixed", per: "row", price: 20 })
 
-describe("cost guard on per-row billed multi-page fetches", () => {
+describe("cost guard on billed multi-page fetches", () => {
   it("refuses a costly fetchAll after the first page brought back total, before fanning out", async () => {
     const { http, requests } = server(20_000)
     const error = await requestPaginated(http, CHEAP, {}, 1000).catch((e: Error) => e)
@@ -131,9 +131,48 @@ describe("cost guard on per-row billed multi-page fetches", () => {
     expect(plain.requests).toHaveLength(1)
   })
 
-  it("is off at limit 0, and never applies to free, per-call or unpriced endpoints", async () => {
+  it("prices a per-call list by the requests it takes, learning total from the first page", async () => {
+    const perCall = endpoint({ kind: "fixed", per: "call", price: 5 }, 100)
+    // 200 次请求 = 1000 积分，恰好不超；多一行就是第 201 次。
+    expect(((await requestPaginated(server(20_000).http, perCall, {}, 1000)) as { list: unknown[] }).list).toHaveLength(20_000)
+    const { http, requests } = server(20_001)
+    const error = await requestPaginated(http, perCall, {}, 1000).catch((e: Error) => e)
+    expect(String(error)).toMatch(/预计取 20001 条（5 积分\/次，每次最多 100 条，共 201 次），约 1005 积分，超过.*已取 100 条/)
+    expect(requests).toEqual([{ from: 0, size: 100 }])
+    // 显式 size 超过单页时按它要的行数估
+    expect(String(await requestPaginated(server(1_000_000).http, perCall, { size: 30_000 }, 1000).catch((e: Error) => e))).toMatch(/共 300 次），约 1500 积分/)
+    expect(((await requestPaginated(server(1_000_000).http, perCall, { size: 250 }, 1000)) as { list: unknown[] }).list).toHaveLength(250)
+  })
+
+  // 取 1 条与取整页同价：先探一条只会多付一次。
+  it("does not probe one row on a per-call list, however dear the call", async () => {
+    const { http, requests } = server(500)
+    await requestPaginated(http, endpoint({ kind: "fixed", per: "call", price: 500 }, 100), {}, 1000).catch(() => undefined)
+    expect(requests).toEqual([{ from: 0, size: 100 }])
+  })
+
+  // 空探针在按次计费的接口上也是一次计费请求：结果取全之后不复看 total 之后一行；按条计费的照旧复看。
+  it("does not pay for a look past total on a per-call list", async () => {
+    const perCall = endpoint({ kind: "fixed", per: "call", price: 5 }, 100)
+    for (const [total, body, sent] of [
+      [3, { size: 100 }, [{ from: 0, size: 100 }]],
+      [100, {}, [{ from: 0, size: 100 }]],
+      [150, {}, [{ from: 0, size: 100 }, { from: 100, size: 50 }]],
+    ] as const) {
+      const { http, requests } = server(total)
+      const result = (await requestPaginated(http, perCall, body, 1000)) as { list: unknown[]; _partial?: boolean }
+      expect(result.list).toHaveLength(total)
+      expect(result._partial).toBeUndefined()
+      expect(requests).toEqual(sent)
+    }
+    const perRow = server(3)
+    await requestPaginated(perRow.http, CHEAP, { size: 100 }, 1000)
+    expect(perRow.requests.at(-1)).toEqual({ from: 3, size: 1 })
+  })
+
+  it("is off at limit 0, and never applies to free or unpriced endpoints", async () => {
     expect(((await requestPaginated(server(20_000).http, CHEAP, {}, 0)) as { list: unknown[] }).list).toHaveLength(20_000)
-    for (const billing of [{ kind: "free" }, { kind: "unknown", note: "x" }, { kind: "fixed", per: "call", price: 500 }] as Billing[]) {
+    for (const billing of [{ kind: "free" }, { kind: "unknown", note: "x" }] as Billing[]) {
       expect(((await requestPaginated(server(20_000).http, endpoint(billing), {}, 1000)) as { list: unknown[] }).list).toHaveLength(20_000)
     }
   })

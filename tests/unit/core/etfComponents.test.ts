@@ -157,6 +157,16 @@ describe("fillComponentCodes", () => {
     expect(quoted).toEqual([])
   })
 
+  it.each(["510300.SH", "159919.SZ"])("takes neither of two stocks of one name on two exchanges without a price, whatever %s's exchange", async (fund) => {
+    const fill = async (second: Listing) => {
+      const { api } = lookup({ 贵州茅台: [["600519.SH", "贵州茅台"]], 甲乙: [["600010.SH", "甲乙"], second] }, { "600519.SH": [1335, 1349.98] })
+      return codesOf((await fillComponentCodes([row(fund, 1, "贵州茅台", 1349.98), row(fund, 2, "甲乙", null)], api)).rows)
+    }
+    expect(await fill(["000010.SZ", "甲乙"])).toEqual(["600519.SH", null])
+    // Nor a stock and a bond that share a name.
+    expect(await fill(["100010.SZ", "甲乙", "bond"])).toEqual(["600519.SH", null])
+  })
+
   it("leaves cash lines and names without a match null, and a row that carries a code untouched", async () => {
     const { api, searched } = lookup({ 申赎现金: [], 黄金9999: [] }, {})
     const carried = { fundCode: "510300.SH", serialNumber: 1, componentCode: "600519", componentName: "贵州茅台", close: 1 }

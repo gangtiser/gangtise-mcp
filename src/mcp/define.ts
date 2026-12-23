@@ -1,6 +1,6 @@
 import { z } from "zod"
 import type { GangtiseClient } from "../core/client.js"
-import { ENDPOINTS, perRowBilling, type EndpointTable } from "../core/endpoints.js"
+import { ENDPOINTS, pagedBilling, type EndpointTable } from "../core/endpoints.js"
 import { normalizeRows } from "../core/normalize.js"
 import { downloadToResult } from "../core/download.js"
 import { ValidationError } from "../core/errors.js"
@@ -62,7 +62,8 @@ interface SpecBase {
 }
 
 export interface JsonToolSpec extends SpecBase {
-  /** Set true for paginated list endpoints — adds size/fetchAll params and default size: 20 */
+  /** Set true for paginated list endpoints — adds size/fetchAll params and default size: 20
+   *  （按次计费的默认取满一页：一页以内同价） */
   paginated?: boolean
   /**
    * 发请求前改写 body（如把时间字符串转 epoch 毫秒）。契约：
@@ -130,8 +131,8 @@ export function defineJsonTool(spec: JsonToolSpec): ToolSpec {
         from: z.number().int().min(0).optional(),
         size: z.number().int().min(1).optional(),
         fetchAll: z.boolean().optional(),
-        // 按条计费的才有多页拉取的积分预估保护，也才收它；只进调用上下文、不进请求体（mcp/invoke.ts）。
-        ...(perRowBilling(endpoint) ? { confirmCost: z.boolean().optional() } : {}),
+        // 按条或按次计费的才有多页拉取的积分预估保护，也才收它；只进调用上下文、不进请求体（mcp/invoke.ts）。
+        ...(pagedBilling(endpoint) ? { confirmCost: z.boolean().optional() } : {}),
       }
     : spec.inputSchema
   return {
@@ -143,7 +144,7 @@ export function defineJsonTool(spec: JsonToolSpec): ToolSpec {
     input,
     run: async (ctx, args) => {
       const { fetchAll, ...rest } = args
-      const sanitized = sanitizeArgs(rest, { paginated: spec.paginated, fetchAll: Boolean(fetchAll) })
+      const sanitized = sanitizeArgs(rest, { paginated: spec.paginated, fetchAll: Boolean(fetchAll), defaultSize: pagedBilling(endpoint)?.rowsPerCall })
       assertDateOrder(sanitized)
       const transformed = spec.transformBody ? spec.transformBody(sanitized) : sanitized
       const { endpointKey, body } = spec.resolve ? spec.resolve(transformed) : { endpointKey: spec.endpointKey, body: transformed }
@@ -191,6 +192,7 @@ export function defineWriteTool(spec: WriteToolSpec): ToolSpec {
 interface SanitizeOptions {
   paginated?: boolean
   fetchAll?: boolean
+  defaultSize?: number
 }
 
 /** 通用的「起止先后」校验。
@@ -224,7 +226,7 @@ export function sanitizeArgs(
     if (opts.fetchAll) {
       delete rest.size
     } else if (rest.size === undefined) {
-      rest.size = 20
+      rest.size = opts.defaultSize ?? 20
     }
   }
   return rest

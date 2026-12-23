@@ -60,6 +60,9 @@ export const aiExamples: ToolExamples = {
   gangtise_one_pager: [
     { title: "securityCode", args: { securityCode: "600519.SH" }, expect: { requests: [{ method: "POST", path: "/application/open-ai/agent/one-pager", body: { securityCode: "600519.SH" } }] } },
   ],
+  gangtise_marginal_change: [
+    { title: "securityCode", args: { securityCode: "000725.SZ" }, expect: { requests: [{ method: "POST", path: "/application/open-ai/agent/marginal-change", body: { securityCode: "000725.SZ" } }] } },
+  ],
   gangtise_investment_logic: [
     { title: "securityCode", args: { securityCode: "00700.HK" }, expect: { requests: [{ method: "POST", path: "/application/open-ai/agent/investment-logic", body: { securityCode: "00700.HK" } }] } },
   ],

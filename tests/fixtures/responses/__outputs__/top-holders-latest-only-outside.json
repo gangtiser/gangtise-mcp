@@ -2,7 +2,7 @@
   "isError": false,
   "result": {
     "total": 1,
-    "_note": "期末 2026-09-30 的报告期不在所问的 fiscalYear 内：period 里的 latest 不受年份与日期约束，取的是全部报告里的最新一期；所问 fiscalYear 内一期也没有返回，可能是公司那时还没有报告，去掉 latest 也取不到。",
+    "_note": "期末 2026-09-30 的报告期不在所问的 fiscalYear 内：period 里的 latest 不受年份与日期约束，取的是全部报告里的最新一期；所问 fiscalYear 内一期也没有返回，可能是公司那时还没有报告，也可能是账号可查起点落在这一财年中间、所问的报告期在起点之前，去掉 latest 也取不到。",
     "list": [
       {
         "reportPeriod": "2026-09-30",

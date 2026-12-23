@@ -72,6 +72,7 @@ export function defaultReply(req: RecordedRequest): UpstreamReply {
     case "ai.earnings-review.get-content":
     case "ai.viewpoint-debate.get-content":
     case "ai.one-pager":
+    case "ai.marginal-change":
     case "ai.investment-logic":
     case "ai.peer-comparison":
     case "ai.research-outline":

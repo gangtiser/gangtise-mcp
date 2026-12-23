@@ -200,3 +200,35 @@ describe("readTokenCacheWithMtime takes one atomic snapshot", () => {
     await fs.rm(dir, { recursive: true, force: true })
   })
 })
+
+describe("the token cache without a home directory", () => {
+  it("neither writes to nor reads from the working directory", async () => {
+    // HOME 为空时 os.homedir() 返回空串，默认缓存路径是相对路径。
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "gangtise-no-home-"))
+    const cwd = process.cwd()
+    vi.spyOn(os, "homedir").mockReturnValue("")
+    vi.resetModules()
+    process.chdir(dir)
+    try {
+      const auth = await import("../../../src/core/auth.js")
+      const { DEFAULT_TOKEN_CACHE_PATH } = await import("../../../src/core/config.js")
+      expect(path.isAbsolute(DEFAULT_TOKEN_CACHE_PATH)).toBe(false)
+      const token = cache(nowSec() + 7200)
+      await expect(auth.writeTokenCache(DEFAULT_TOKEN_CACHE_PATH, token)).rejects.toThrow("HOME is empty")
+      expect(await fs.readdir(dir)).toEqual([])
+      // 别人留在当前目录下的 token 也不采用
+      await fs.mkdir(path.dirname(DEFAULT_TOKEN_CACHE_PATH), { recursive: true })
+      await fs.writeFile(DEFAULT_TOKEN_CACHE_PATH, JSON.stringify(token))
+      expect(await auth.readTokenCache(DEFAULT_TOKEN_CACHE_PATH)).toBeNull()
+      expect(await auth.readTokenCacheWithMtime(DEFAULT_TOKEN_CACHE_PATH)).toEqual({ cache: null, mtimeMs: 0 })
+      // 用户自己写的相对路径（GANGTISE_TOKEN_CACHE_PATH）照常可用
+      await auth.writeTokenCache("token.json", token)
+      expect(await auth.readTokenCache("token.json")).toEqual(token)
+    } finally {
+      process.chdir(cwd)
+      vi.restoreAllMocks()
+      vi.resetModules()
+      await fs.rm(dir, { recursive: true, force: true })
+    }
+  })
+})

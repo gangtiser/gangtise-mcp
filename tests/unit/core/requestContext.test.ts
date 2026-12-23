@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest"
 import { costConfirmed, currentSignal, runWithCostConfirmation, runWithRequestContext } from "../../../src/core/requestContext.js"
 
-// 嵌套换信号（异步轮询的截止、报表单查的时限）只换信号，本次调用的费用确认要留着。
+// 嵌套换信号（异步轮询的截止）只换信号，本次调用的费用确认要留着。
 describe("runWithRequestContext", () => {
   it("swaps the signal and keeps the cost confirmation when nested", async () => {
     const outer = new AbortController()

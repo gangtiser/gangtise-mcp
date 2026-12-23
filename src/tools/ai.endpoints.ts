@@ -51,6 +51,16 @@ export const aiEndpoints: EndpointTable = {
     retry: "no-replay",
     timeoutMs: 120_000,
   },
+  // 取平台已生成的报告，不是现场生成。
+  "ai.marginal-change": {
+    method: "POST",
+    path: "/application/open-ai/agent/marginal-change",
+    kind: "json",
+    description: "Get what has changed at a company lately, by date and topic",
+    billing: { kind: "fixed", per: "call", price: 10 },
+    retry: "no-replay",
+    timeoutMs: 120_000,
+  },
   "ai.investment-logic": {
     method: "POST",
     path: "/application/open-ai/agent/investment-logic",

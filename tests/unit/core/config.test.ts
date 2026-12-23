@@ -157,6 +157,18 @@ describe("loadConfig", () => {
     }
   })
 
+  it("GANGTISE_BASE_URL 不是 http(s) 地址时启动即报错", () => {
+    // 漏写协议，以及会被解析成协议名「localhost:」的 host:port
+    for (const raw of ["openapi.gangtise.com", "localhost:8080", "ftp://openapi.gangtise.com", "https://"]) {
+      process.env.GANGTISE_BASE_URL = raw
+      expect(() => loadConfig(), raw).toThrow("GANGTISE_BASE_URL is not an http(s) URL")
+    }
+    for (const raw of ["http://127.0.0.1:8080", "HTTPS://openapi.gangtise.com/gateway"]) {
+      process.env.GANGTISE_BASE_URL = raw
+      expect(loadConfig().baseUrl).toBe(raw)
+    }
+  })
+
   it("GANGTISE_BASE_URL 用明文 http 指向非本机地址时在 stderr 提示一次，本机地址与 https 不提示", () => {
     const write = vi.spyOn(process.stderr, "write").mockImplementation(() => true)
     const warnings = () => write.mock.calls.map((call) => String(call[0])).filter((text) => text.includes("plain http"))

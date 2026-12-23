@@ -1,9 +1,10 @@
-/** 首行比请求的起点晚这么多天以上才提示：两周内的差距是节假日与停牌。 */
+/** 首行比请求的起点晚这么多天以上才提示：两周内的差距是节假日（分钟 K 还有停牌）。 */
 const LATE_START_DAYS = 14
 
-/** 最早一行比请求的起点晚两周以上时说一声：可能上市或复牌晚于起点，也可能区间超出了账号对这类数据的
+/** 最早一行比请求的起点晚两周以上时说一声：可能上市晚于起点，也可能区间超出了账号对这类数据的
  *  可查窗口——窗口外的部分不报错、直接不返回，结果读起来像覆盖了整个区间。`cause` 换掉原因那半句，
- *  用于窗口外不是这样处理的接口（债券行情整批报 110003，晚到只能是上市晚或数据起点晚）。
+ *  用于窗口外不是这样处理的接口（债券行情整批报 110003，晚到只能是上市晚或数据起点晚）。停牌期间日 K 与资金流向
+ *  每个交易日照常有一行、分钟 K 没有行，所以只对分钟 K（`tradeTime`）提复牌。
  *
  *  显式多只（`securities`）按证券逐只判：只看整个结果的最早一行时，一只覆盖完整就会掩盖另一只缺了
  *  几年。同时点出一行都没返回的代码（空 ≠ 没数据）；请求失败或载荷坏掉的那几只已有自己的标记，不重复。
@@ -25,7 +26,8 @@ export function lateStartNote(result: unknown, start: unknown, field: string, se
     if (!from || !day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return 0
     return (Date.parse(`${day}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000
   }
-  const TAIL = cause ?? "可能上市或复牌晚于起点、代码有误，也可能区间超出了账号对这类数据的可查窗口——窗口外的部分不报错、直接不返回"
+  const listedLate = field === "tradeTime" ? "可能上市或复牌晚于起点" : "可能上市晚于起点"
+  const TAIL = cause ?? `${listedLate}、代码有误，也可能区间超出了账号对这类数据的可查窗口——窗口外的部分不报错、直接不返回`
   const listed = (items: string[]) => (items.length > 20 ? `${items.slice(0, 20).join("、")} 等 ${items.length} 只` : items.join("、"))
 
   if (securities && securities.length > 1 && (codeAt >= 0 || rec.list.some((row) => row && typeof row === "object" && !Array.isArray(row)))) {
@@ -61,7 +63,7 @@ export function lateStartNote(result: unknown, start: unknown, field: string, se
   }
   const days = lateDays(min)
   return days > LATE_START_DAYS
-    ? `最早一行是 ${min!.slice(0, 10)}，比请求的起点 ${from} 晚 ${days} 天：${cause ?? "可能上市或复牌晚于起点，也可能区间超出了账号对这类数据的可查窗口——窗口外的部分不报错、直接不返回"}`
+    ? `最早一行是 ${min!.slice(0, 10)}，比请求的起点 ${from} 晚 ${days} 天：${cause ?? `${listedLate}，也可能区间超出了账号对这类数据的可查窗口——窗口外的部分不报错、直接不返回`}`
     : undefined
 }
 

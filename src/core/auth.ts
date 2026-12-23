@@ -2,6 +2,7 @@ import fs from "node:fs/promises"
 import path from "node:path"
 import { createHash, randomUUID } from "node:crypto"
 
+import { DEFAULT_TOKEN_CACHE_PATH } from "./config.js"
 import { ConfigError } from "./errors.js"
 
 export interface TokenCache {
@@ -28,7 +29,11 @@ export function credentialFingerprint(accessKey: string, baseUrl: string): strin
   return createHash("sha256").update(`${accessKey}\u0000${baseUrl}`).digest("hex").slice(0, 16)
 }
 
+/** HOME 为空时默认缓存路径是相对路径，指向当前目录：那里的文件不是我们的，token 也不能写过去。 */
+const hasNoHome = (filePath: string) => filePath === DEFAULT_TOKEN_CACHE_PATH && !path.isAbsolute(filePath)
+
 export async function readTokenCache(filePath: string): Promise<TokenCache | null> {
+  if (hasNoHome(filePath)) return null
   try {
     const content = await fs.readFile(filePath, "utf8")
     const parsed = JSON.parse(content)
@@ -53,6 +58,7 @@ export async function readTokenCache(filePath: string): Promise<TokenCache | nul
  * `mtimeMs: 0` on a stat failure means "cannot prove it is fresh", which the caller
  * reads as not-a-sibling-refresh — the safe direction (a real login instead). */
 export async function readTokenCacheWithMtime(filePath: string): Promise<{ cache: TokenCache | null; mtimeMs: number }> {
+  if (hasNoHome(filePath)) return { cache: null, mtimeMs: 0 }
   // 🔴 内容与 mtime 必须来自**同一个快照**，所以走 open → read → fstat 这一个 fd，
   // 而不是 `readFile(path)` 再 `stat(path)`。
   //
@@ -79,6 +85,7 @@ export async function readTokenCacheWithMtime(filePath: string): Promise<{ cache
 }
 
 export async function writeTokenCache(filePath: string, cache: TokenCache): Promise<void> {
+  if (hasNoHome(filePath)) throw new ConfigError("no home directory to keep the token cache in (HOME is empty): set HOME, or GANGTISE_TOKEN_CACHE_PATH to a file")
   // 0700 to match the 0600 file policy — the default (umask) 755 would let other
   // local users list the dir and stat the token file's metadata. Applies to
   // newly created dirs only; an existing dir keeps its mode.

@@ -2,6 +2,35 @@
 
 > README 顶部只放最近 5 个版本的一行摘要 + 历史里程碑；本文件是完整历史明细（中文），回溯至 0.1.3。
 
+### 0.3.16 (2026-12-23)
+
+新增边际变化 `gangtise_marginal_change`（10 积分/次）与基金投资策略与运作要点 `gangtise_fund_strategy_operation`（5 积分/次）；积分预估保护覆盖按次计费的翻页列表；三大报表与 `gangtise_top_holders` 所问年份或日期早于账号可查起点时整条报 `110003`。默认列出 129 个工具，`core` 为 97 个。
+
+**⚠️ 要留意的**
+
+- **三大报表与 `gangtise_top_holders`：`fiscalYear`、`startDate` 或 `endDate` 早于账号可查起点时整条报 `110003`**，报错写明可查起点，不返回起点之后的那部分。把年份或日期移到起点之后再查；要可查范围内的全部报告期，`period`、`fiscalYear` 与日期区间都不传。依赖结果里「早于账号可查范围」那条 `_note` 的，改为处理这条报错。
+- **只给 `endDate` 时只返回其前一段的报告期**：三大报表与 `gangtise_top_holders` 约三年，`gangtise_main_business` 约一年。要更早的同时给 `startDate`；只给 `endDate` 取过「截至某日的全部报告」的，请重取。
+- **`gangtise_main_business` 较早的报告期可能不返回、也不报错**：区间内 0 行不等于公司没有披露。
+- **港股、美股的可查起点落在公司某一财年中间时**，按该 `fiscalYear` 只返回起点之后的报告期，不报错。
+- **`period` 同时含 `latest` 与其他取值、又带 `fiscalYear` 或日期时**，三大报表各市场与 `gangtise_top_holders` 都另加上最新一期，`_note` 点名所问范围之外的报告期。
+- **`gangtise_fund_etf_pcf_components`**：没有价格可核对时，同名、分处两个交易所的两只股票（或一只股票与一只债券）分不开，`componentCode` 为 `null`；0.3.15 及更早版本在这种情况下填的是与 ETF 同一交易所的那只，用过这类代码的请核对。两个交易所都有的同一只债券取与 ETF 同一交易所的。
+
+**新增**
+
+- **`gangtise_marginal_change`**（`core`，10 积分/次）：一家 A 股或港股公司近期在经营、产品、订单、业绩预期等方面的变化，按日期倒排、逐条标注主题与变化方向，返回 Markdown。篇幅长时按大响应落盘，最新的在开头；文末 `<reference>` 里是引用出处的 JSON。
+- **`gangtise_fund_strategy_operation`**（`extended`，5 积分/次）：从招募说明书与季报、中报、年报提炼的投资策略、运作、市场观点与后市计划，每条要点附公告原文摘录。一行是一只基金代码 × 一份公告，按发布时间倒序，可按公告类型与发布时间筛。每次请求最多 100 条、按请求次数计费：`size` 默认 100，100 以内同价，`fetchAll` 每 100 条计一次。A / C 等份额内容相同，只传一个份额即可。
+- **指标搜索可搜到更多基金指标**：申赎状态与限额、费率、评级、基金经理、发行，以及历史某日的 ETF 申赎参数（`fund_etf_*`）。`gangtise_fund_etf_pcf_header` 只有最新一份清单，历史参数用 `gangtise_indicator_cross_section` 取。
+
+**变更**
+
+- **积分预估保护**（`GANGTISE_MCP_COST_LIMIT`）覆盖按次计费的翻页列表：按请求次数估算，超过阈值时报错写明次数与积分，确认后传 `confirmCost: true`。
+- `GANGTISE_BASE_URL` 不是 `http://` / `https://` 地址时启动即报错。
+- 环境里 `HOME` 为空时，token 缓存不读写当前目录，每次启动重新登录；要缓存时设 `HOME` 或 `GANGTISE_TOKEN_CACHE_PATH`。
+- 首行晚于起点的 `_note` 按数据类型区分原因：日 K 与资金流向停牌期间照常有行，只提示可能上市较晚；`gangtise_minute_kline` 停牌期间没有行，另提示可能复牌较晚，0 行的提示也写明这一点。
+- 一页纸、投资逻辑、同业对比、调研提纲、边际变化：该证券没有内容时返回「暂无相关 AI 生成内容」的说明，不再报错，无须重试。
+- 指标编码不存在的报错（`100003`）提示用 `gangtise_indicator_search` 查准确编码。
+- 依赖：间接依赖 `cross-spawn` 升到 7.1.2（安全更新）。
+
 ### 0.3.15 (2026-11-28)
 
 美股报表跨多个财年改为一次请求、各年都返回，不再要求给 `fiscalYear` 或 `startDate`；港股、美股报表的 `fiscalYear` 都按公司财年；三大报表与 `gangtise_top_holders` 在 `period` 里的 `latest` 取到所问年份或日期之外的报告期时带结果提示；三大报表区间开头被账号可查的历史范围截断时，经接口确认后带结果提示；`gangtise_indicator_search` 写明三条会影响取数结论的指标口径。工具不变，默认列出 127 个工具，`core` 仍为 96 个。

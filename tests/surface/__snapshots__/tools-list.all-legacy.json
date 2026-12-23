@@ -3476,7 +3476,8 @@
         },
         "startDate": {
           "type": "string",
-          "pattern": "^(\\d{4})([-/]?)(\\d{2})\\2(\\d{2})$"
+          "pattern": "^(\\d{4})([-/]?)(\\d{2})\\2(\\d{2})$",
+          "description": "YYYY-MM-DD。只给 endDate 时只返回其前约三年的报告期，要更早的须同时给 startDate"
         },
         "endDate": {
           "type": "string",
@@ -3488,7 +3489,7 @@
             "type": "integer"
           },
           "minItems": 1,
-          "description": "财年列表，如 [2023, 2024]；港股、美股按公司财年（即返回行的 fiscalYear），按期末所在自然年取改用日期区间。period、fiscalYear 与日期区间都不传时返回全部历史报告期，只要最新一期传 period: ['latest']"
+          "description": "财年列表，如 [2023, 2024]；港股、美股按公司财年（即返回行的 fiscalYear），按期末所在自然年取改用日期区间；可查起点落在某一财年中间时，该年只返回起点之后的报告期、不报错。period、fiscalYear 与日期区间都不传时返回账号可查范围内的全部报告期；所问年份或日期早于可查起点时整条报 110003（报错写明起点），只要最新一期传 period: ['latest']"
         },
         "period": {
           "type": "array",
@@ -3561,7 +3562,8 @@
         },
         "startDate": {
           "type": "string",
-          "pattern": "^(\\d{4})([-/]?)(\\d{2})\\2(\\d{2})$"
+          "pattern": "^(\\d{4})([-/]?)(\\d{2})\\2(\\d{2})$",
+          "description": "YYYY-MM-DD。只给 endDate 时只返回其前约三年的报告期，要更早的须同时给 startDate"
         },
         "endDate": {
           "type": "string",
@@ -3573,7 +3575,7 @@
             "type": "integer"
           },
           "minItems": 1,
-          "description": "财年列表，如 [2023, 2024]。period、fiscalYear 与日期区间都不传时返回全部历史报告期，只要最新一期传 period: ['latest']"
+          "description": "财年列表，如 [2023, 2024]。period、fiscalYear 与日期区间都不传时返回账号可查范围内的全部报告期；所问年份或日期早于可查起点时整条报 110003（报错写明起点），只要最新一期传 period: ['latest']"
         },
         "period": {
           "type": "array",
@@ -3639,7 +3641,8 @@
         },
         "startDate": {
           "type": "string",
-          "pattern": "^(\\d{4})([-/]?)(\\d{2})\\2(\\d{2})$"
+          "pattern": "^(\\d{4})([-/]?)(\\d{2})\\2(\\d{2})$",
+          "description": "YYYY-MM-DD。只给 endDate 时只返回其前约三年的报告期，要更早的须同时给 startDate"
         },
         "endDate": {
           "type": "string",
@@ -3651,7 +3654,7 @@
             "type": "integer"
           },
           "minItems": 1,
-          "description": "财年列表，如 [2023, 2024]；港股、美股按公司财年（即返回行的 fiscalYear），按期末所在自然年取改用日期区间。period、fiscalYear 与日期区间都不传时返回全部历史报告期，只要最新一期传 period: ['latest']"
+          "description": "财年列表，如 [2023, 2024]；港股、美股按公司财年（即返回行的 fiscalYear），按期末所在自然年取改用日期区间；可查起点落在某一财年中间时，该年只返回起点之后的报告期、不报错。period、fiscalYear 与日期区间都不传时返回账号可查范围内的全部报告期；所问年份或日期早于可查起点时整条报 110003（报错写明起点），只要最新一期传 period: ['latest']"
         },
         "period": {
           "type": "array",
@@ -3720,7 +3723,8 @@
         },
         "startDate": {
           "type": "string",
-          "pattern": "^(\\d{4})([-/]?)(\\d{2})\\2(\\d{2})$"
+          "pattern": "^(\\d{4})([-/]?)(\\d{2})\\2(\\d{2})$",
+          "description": "YYYY-MM-DD。只给 endDate 时只返回其前约三年的报告期，要更早的须同时给 startDate"
         },
         "endDate": {
           "type": "string",
@@ -3732,7 +3736,7 @@
             "type": "integer"
           },
           "minItems": 1,
-          "description": "财年列表，如 [2023, 2024]；港股、美股按公司财年（即返回行的 fiscalYear），按期末所在自然年取改用日期区间。period、fiscalYear 与日期区间都不传时返回全部历史报告期，只要最新一期传 period: ['latest']"
+          "description": "财年列表，如 [2023, 2024]；港股、美股按公司财年（即返回行的 fiscalYear），按期末所在自然年取改用日期区间；可查起点落在某一财年中间时，该年只返回起点之后的报告期、不报错。period、fiscalYear 与日期区间都不传时返回账号可查范围内的全部报告期；所问年份或日期早于可查起点时整条报 110003（报错写明起点），只要最新一期传 period: ['latest']"
         },
         "period": {
           "type": "array",
@@ -3805,7 +3809,8 @@
         },
         "startDate": {
           "type": "string",
-          "pattern": "^(\\d{4})([-/]?)(\\d{2})\\2(\\d{2})$"
+          "pattern": "^(\\d{4})([-/]?)(\\d{2})\\2(\\d{2})$",
+          "description": "YYYY-MM-DD。只给 endDate 时只返回其前约三年的报告期，要更早的须同时给 startDate"
         },
         "endDate": {
           "type": "string",
@@ -3817,7 +3822,7 @@
             "type": "integer"
           },
           "minItems": 1,
-          "description": "财年列表，如 [2023, 2024]。period、fiscalYear 与日期区间都不传时返回全部历史报告期，只要最新一期传 period: ['latest']"
+          "description": "财年列表，如 [2023, 2024]。period、fiscalYear 与日期区间都不传时返回账号可查范围内的全部报告期；所问年份或日期早于可查起点时整条报 110003（报错写明起点），只要最新一期传 period: ['latest']"
         },
         "period": {
           "type": "array",
@@ -3872,7 +3877,7 @@
   },
   {
     "name": "gangtise_main_business",
-    "description": "查询 A 股主营业务构成（按产品、行业或地区拆分）。同一报告期可能同时有汇总项（总计、上级分类）与其下级分类的行，整列求和会重复计算；该期未披露的分类各列为 null。",
+    "description": "查询 A 股主营业务构成（按产品、行业或地区拆分）。同一报告期可能同时有汇总项（总计、上级分类）与其下级分类的行，整列求和会重复计算；该期未披露的分类各列为 null。只给 endDate 时只取其前约一年；较早的报告期可能不返回也不报错，区间内 0 行不等于公司没有披露。",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3971,7 +3976,8 @@
         },
         "startDate": {
           "type": "string",
-          "pattern": "^(\\d{4})([-/]?)(\\d{2})\\2(\\d{2})$"
+          "pattern": "^(\\d{4})([-/]?)(\\d{2})\\2(\\d{2})$",
+          "description": "YYYY-MM-DD。只给 endDate 时只返回其前约三年的报告期，要更早的须同时给 startDate"
         },
         "endDate": {
           "type": "string",
@@ -3983,7 +3989,7 @@
             "type": "integer"
           },
           "minItems": 1,
-          "description": "财年列表，如 [2023, 2024]。period、fiscalYear 与日期区间都不传时返回全部历史报告期，只要最新一期传 period: ['latest']"
+          "description": "财年列表，如 [2023, 2024]。period、fiscalYear 与日期区间都不传时返回账号可查范围内的全部报告期；所问年份或日期早于可查起点时整条报 110003（报错写明起点），只要最新一期传 period: ['latest']"
         },
         "period": {
           "type": "array",
@@ -4083,7 +4089,8 @@
         },
         "startDate": {
           "type": "string",
-          "pattern": "^(\\d{4})([-/]?)(\\d{2})\\2(\\d{2})$"
+          "pattern": "^(\\d{4})([-/]?)(\\d{2})\\2(\\d{2})$",
+          "description": "YYYY-MM-DD。只给 endDate 时只返回其前约三年的报告期，要更早的须同时给 startDate"
         },
         "endDate": {
           "type": "string",
@@ -4095,7 +4102,7 @@
             "type": "integer"
           },
           "minItems": 1,
-          "description": "财年列表，如 [2023, 2024]，按公司财年（即返回行的 fiscalYear），按期末所在自然年取改用日期区间。period、fiscalYear 与日期区间都不传时返回全部历史报告期，只要最新一期传 period: ['latest']"
+          "description": "财年列表，如 [2023, 2024]，按公司财年（即返回行的 fiscalYear），按期末所在自然年取改用日期区间；可查起点落在某一财年中间时，该年只返回起点之后的报告期、不报错。period、fiscalYear 与日期区间都不传时返回账号可查范围内的全部报告期；所问年份或日期早于可查起点时整条报 110003（报错写明起点），只要最新一期传 period: ['latest']"
         },
         "period": {
           "type": "array",
@@ -4163,7 +4170,8 @@
         },
         "startDate": {
           "type": "string",
-          "pattern": "^(\\d{4})([-/]?)(\\d{2})\\2(\\d{2})$"
+          "pattern": "^(\\d{4})([-/]?)(\\d{2})\\2(\\d{2})$",
+          "description": "YYYY-MM-DD。只给 endDate 时只返回其前约三年的报告期，要更早的须同时给 startDate"
         },
         "endDate": {
           "type": "string",
@@ -4175,7 +4183,7 @@
             "type": "integer"
           },
           "minItems": 1,
-          "description": "财年列表，如 [2023, 2024]，按公司财年（即返回行的 fiscalYear），按期末所在自然年取改用日期区间。period、fiscalYear 与日期区间都不传时返回全部历史报告期，只要最新一期传 period: ['latest']"
+          "description": "财年列表，如 [2023, 2024]，按公司财年（即返回行的 fiscalYear），按期末所在自然年取改用日期区间；可查起点落在某一财年中间时，该年只返回起点之后的报告期、不报错。period、fiscalYear 与日期区间都不传时返回账号可查范围内的全部报告期；所问年份或日期早于可查起点时整条报 110003（报错写明起点），只要最新一期传 period: ['latest']"
         },
         "period": {
           "type": "array",
@@ -4243,7 +4251,8 @@
         },
         "startDate": {
           "type": "string",
-          "pattern": "^(\\d{4})([-/]?)(\\d{2})\\2(\\d{2})$"
+          "pattern": "^(\\d{4})([-/]?)(\\d{2})\\2(\\d{2})$",
+          "description": "YYYY-MM-DD。只给 endDate 时只返回其前约三年的报告期，要更早的须同时给 startDate"
         },
         "endDate": {
           "type": "string",
@@ -4255,7 +4264,7 @@
             "type": "integer"
           },
           "minItems": 1,
-          "description": "财年列表，如 [2023, 2024]，按公司财年（即返回行的 fiscalYear），按期末所在自然年取改用日期区间。period、fiscalYear 与日期区间都不传时返回全部历史报告期，只要最新一期传 period: ['latest']"
+          "description": "财年列表，如 [2023, 2024]，按公司财年（即返回行的 fiscalYear），按期末所在自然年取改用日期区间；可查起点落在某一财年中间时，该年只返回起点之后的报告期、不报错。period、fiscalYear 与日期区间都不传时返回账号可查范围内的全部报告期；所问年份或日期早于可查起点时整条报 110003（报错写明起点），只要最新一期传 period: ['latest']"
         },
         "period": {
           "type": "array",
@@ -4323,7 +4332,8 @@
         },
         "startDate": {
           "type": "string",
-          "pattern": "^(\\d{4})([-/]?)(\\d{2})\\2(\\d{2})$"
+          "pattern": "^(\\d{4})([-/]?)(\\d{2})\\2(\\d{2})$",
+          "description": "YYYY-MM-DD。只给 endDate 时只返回其前约三年的报告期，要更早的须同时给 startDate"
         },
         "endDate": {
           "type": "string",
@@ -4335,7 +4345,7 @@
             "type": "integer"
           },
           "minItems": 1,
-          "description": "财年列表，如 [2023, 2024]，按公司财年（即返回行的 fiscalYear），按期末所在自然年取改用日期区间。period、fiscalYear 与日期区间都不传时返回全部历史报告期，只要最新一期传 period: ['latest']"
+          "description": "财年列表，如 [2023, 2024]，按公司财年（即返回行的 fiscalYear），按期末所在自然年取改用日期区间；可查起点落在某一财年中间时，该年只返回起点之后的报告期、不报错。period、fiscalYear 与日期区间都不传时返回账号可查范围内的全部报告期；所问年份或日期早于可查起点时整条报 110003（报错写明起点），只要最新一期传 period: ['latest']"
         },
         "period": {
           "type": "array",
@@ -4402,7 +4412,8 @@
         },
         "startDate": {
           "type": "string",
-          "pattern": "^(\\d{4})([-/]?)(\\d{2})\\2(\\d{2})$"
+          "pattern": "^(\\d{4})([-/]?)(\\d{2})\\2(\\d{2})$",
+          "description": "YYYY-MM-DD。只给 endDate 时只返回其前约三年的报告期，要更早的须同时给 startDate"
         },
         "endDate": {
           "type": "string",
@@ -4414,7 +4425,7 @@
             "type": "integer"
           },
           "minItems": 1,
-          "description": "财年列表，如 [2023, 2024]，按公司财年（即返回行的 fiscalYear），按期末所在自然年取改用日期区间。period、fiscalYear 与日期区间都不传时返回全部历史报告期，只要最新一期传 period: ['latest']"
+          "description": "财年列表，如 [2023, 2024]，按公司财年（即返回行的 fiscalYear），按期末所在自然年取改用日期区间；可查起点落在某一财年中间时，该年只返回起点之后的报告期、不报错。period、fiscalYear 与日期区间都不传时返回账号可查范围内的全部报告期；所问年份或日期早于可查起点时整条报 110003（报错写明起点），只要最新一期传 period: ['latest']"
         },
         "period": {
           "type": "array",
@@ -4481,7 +4492,8 @@
         },
         "startDate": {
           "type": "string",
-          "pattern": "^(\\d{4})([-/]?)(\\d{2})\\2(\\d{2})$"
+          "pattern": "^(\\d{4})([-/]?)(\\d{2})\\2(\\d{2})$",
+          "description": "YYYY-MM-DD。只给 endDate 时只返回其前约三年的报告期，要更早的须同时给 startDate"
         },
         "endDate": {
           "type": "string",
@@ -4493,7 +4505,7 @@
             "type": "integer"
           },
           "minItems": 1,
-          "description": "财年列表，如 [2023, 2024]，按公司财年（即返回行的 fiscalYear），按期末所在自然年取改用日期区间。period、fiscalYear 与日期区间都不传时返回全部历史报告期，只要最新一期传 period: ['latest']"
+          "description": "财年列表，如 [2023, 2024]，按公司财年（即返回行的 fiscalYear），按期末所在自然年取改用日期区间；可查起点落在某一财年中间时，该年只返回起点之后的报告期、不报错。period、fiscalYear 与日期区间都不传时返回账号可查范围内的全部报告期；所问年份或日期早于可查起点时整条报 110003（报错写明起点），只要最新一期传 period: ['latest']"
         },
         "period": {
           "type": "array",
@@ -5810,7 +5822,7 @@
   },
   {
     "name": "gangtise_fund_etf_pcf_header",
-    "description": "查询 ETF 最新一份申购赎回清单的参数（没有日期参数，查不了历史清单）：申赎状态、最小申赎单位（份）及其净值（元）、单日申购 / 赎回上限（份，无上限为 null）、现金差额与预估现金（元，可为负）、现金替代比例上限（%）、成分数。【积分：0.4/次】",
+    "description": "查询 ETF 最新一份申购赎回清单的参数（没有日期参数；历史某日的现金差额、申赎上限等用 gangtise_indicator_cross_section 的 fund_etf_* 指标）：申赎状态、最小申赎单位（份）及其净值（元）、单日申购 / 赎回上限（份，无上限为 null）、现金差额与预估现金（元，可为负）、现金替代比例上限（%）、成分数。【积分：0.4/次】",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5888,6 +5900,66 @@
         "endDate": {
           "type": "string",
           "pattern": "^(\\d{4})([-/]?)(\\d{2})\\2(\\d{2})$"
+        }
+      },
+      "required": [
+        "fundCodeList"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "gangtise_fund_strategy_operation",
+    "description": "查询基金投资策略与运作要点（AI 从招募说明书与季报、中报、年报提炼）：每份公告一段 summary 与若干要点 pointList，要点按 category 分为 strategy 投资策略 / action 运作 / marketView 市场观点 / plan 后市计划，附公告原文摘录 quote。一行 = 一只基金代码 × 一份公告，按发布时间倒序；招募说明书的 reportDate 为 null。A / C 等份额内容相同，只传一个份额。每次请求最多 100 条、按请求次数计费：size 默认 100，100 以内同价，超过时每 100 条计一次。【积分：5/次】",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "fundCodeList": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "description": "基金代码"
+        },
+        "announcementType": {
+          "type": "string",
+          "enum": [
+            "prospectus",
+            "periodicReport"
+          ],
+          "description": "prospectus=招募说明书 | periodicReport=季报 / 中报 / 年报，省略两类都返回"
+        },
+        "startTime": {
+          "type": "string",
+          "pattern": "^(\\d{4})([-/]?)(\\d{2})\\2(\\d{2}) ([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$",
+          "description": "按公告发布时间筛；早于账号可查范围时整批报 110003"
+        },
+        "endTime": {
+          "type": "string",
+          "pattern": "^(\\d{4})([-/]?)(\\d{2})\\2(\\d{2}) ([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$"
+        },
+        "from": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fetchAll": {
+          "type": "boolean"
+        },
+        "confirmCost": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -6617,6 +6689,31 @@
           "type": "string",
           "minLength": 1,
           "description": "A 股或港股证券代码"
+        }
+      },
+      "required": [
+        "securityCode"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "gangtise_marginal_change",
+    "description": "获取指定公司近期的边际变化（经营、产品、订单、业绩预期等），返回 Markdown：按日期倒排、最新在前，每条标注主题与变化方向。篇幅很长、常会落盘，只看近况读开头几段即可；文末 <reference> 里是引用出处的 JSON，不是正文。【积分：10/次】",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "securityCode": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A 股或港股证券代码，一次一只"
         }
       },
       "required": [
@@ -8063,7 +8160,7 @@
   },
   {
     "name": "gangtise_indicator_search",
-    "description": "按名称搜索证券级数据指标（EDE），返回 indicatorCode、scopeList（覆盖市场，附 usageRestriction）及 parameterList（含 required 必填标记与枚举）。取数前必先用本工具拿 code，并核对 indicatorName/description 语义、scopeList 是否覆盖目标市场、parameterList 取值——任一不符即回退专用工具。scopeList 是声明不是保证，usageRestriction（如「不支持指标时间序列接口」）也不是硬约束、按「口径可能不对」理解，均以实际抽查为准。基础行情（开高低收/成交量额/换手/涨跌幅）虽可搜到仍优先 realtime/day_kline，但**总市值 qte_mkt_cptl 这两个专用工具都没有、单票也走 EDE**（A/港/美股均已有数，默认「元」，用 scale 缩放）；同样只有 EDE 才有的还包括融资融券 mgn_*（两融余额/融资/融券及其区间变体，仅 A 股；区间变体的 changePeriod 是可选的）与所属行业 scr_indu_citic / scr_indu_sw / scr_indu_gics（体系写进编码，须传 industryLevel：0 全路径、1–4 各级；scr_indu 预计下线、已搜不到，恒生行业暂只能用 scr_indu 的 industryType=3）；⚠️ **个股资金流向 flow_*（仅 A 股）与 gangtise_fund_flow 返回的是同一套数（逐位相同）**，而后者还多给各档占比字段、并支持全市场——除非要与其他 EDE 指标同批取，否则一律用 gangtise_fund_flow（两边的计价档见各自标签）；单票完整报表、盈利预测(一致预期)仍用专用工具；A 股估值历史分位用 gangtise_valuation_analysis，港 / 美股用 EDE 的 finc_*_quantile（sDate 必填，覆盖市场逐个核 scopeList）；EDE 批量优先仅针对多证券取一批已实现财务/估值指标。基金代码（005827.OF / 510300.SH）也能查：基金分类 fund_cls*、复权净值 fund_adj_nav 与区间收益 / 风险指标（finc_* 收益率、波动率、最大回撤、夏普、Alpha，fund_* 卡玛、同类排名）适合多只基金横向比，单只基金的净值序列、持仓、规模用 gangtise_fund_*；同类排名 fund_ret_rank / fund_ret_rank_pct 的同类按 industryLevel 那一级的 fund_cls1_typ / fund_cls2_typ 分；fund_track_idx_code 对非指数基金也有值（取业绩比较基准里的第一个指数），判断是否指数基金用 gangtise_fund_basic_info 的 isIndexFund。⚠️ 财务附注 *_note：商誉减值准备 gdwl_imp_note 的正负号不统一（同一公司跨年也会翻号），加总、筛选前先取绝对值，个别公司的商誉账面价值 gdwl_bv_note 与「原值 − 减值」对不上；金融类公司管理费用附注的分项与合计不是同一口径，分项可能大于合计。宏观/行业数据（产量、价格、PMI 等）请改用 gangtise_edb_search，不要猜编码。",
+    "description": "按名称搜索证券级数据指标（EDE），返回 indicatorCode、scopeList（覆盖市场，附 usageRestriction）及 parameterList（含 required 必填标记与枚举）。取数前必先用本工具拿 code，并核对 indicatorName/description 语义、scopeList 是否覆盖目标市场、parameterList 取值——任一不符即回退专用工具。scopeList 是声明不是保证，usageRestriction（如「不支持指标时间序列接口」）也不是硬约束、按「口径可能不对」理解，均以实际抽查为准。基础行情（开高低收/成交量额/换手/涨跌幅）虽可搜到仍优先 realtime/day_kline，但**总市值 qte_mkt_cptl 这两个专用工具都没有、单票也走 EDE**（A/港/美股均已有数，默认「元」，用 scale 缩放）；同样只有 EDE 才有的还包括融资融券 mgn_*（两融余额/融资/融券及其区间变体，仅 A 股；区间变体的 changePeriod 是可选的）与所属行业 scr_indu_citic / scr_indu_sw / scr_indu_gics（体系写进编码，须传 industryLevel：0 全路径、1–4 各级；scr_indu 预计下线、已搜不到，恒生行业暂只能用 scr_indu 的 industryType=3）；⚠️ **个股资金流向 flow_*（仅 A 股）与 gangtise_fund_flow 返回的是同一套数（逐位相同）**，而后者还多给各档占比字段、并支持全市场——除非要与其他 EDE 指标同批取，否则一律用 gangtise_fund_flow（两边的计价档见各自标签）；单票完整报表、盈利预测(一致预期)仍用专用工具；A 股估值历史分位用 gangtise_valuation_analysis，港 / 美股用 EDE 的 finc_*_quantile（sDate 必填，覆盖市场逐个核 scopeList）；EDE 批量优先仅针对多证券取一批已实现财务/估值指标。基金代码（005827.OF / 510300.SH）也能查：基金分类 fund_cls*、复权净值 fund_adj_nav、申赎状态与限额、费率、评级、经理、发行、历史某日的 ETF 申赎参数 fund_etf_* 与区间收益 / 风险指标（finc_* 收益率、波动率、最大回撤、夏普、Alpha，fund_* 卡玛、同类排名）适合多只基金横向比，单只基金的净值序列、持仓、规模用 gangtise_fund_*；同类排名 fund_ret_rank / fund_ret_rank_pct 的同类按 industryLevel 那一级的 fund_cls1_typ / fund_cls2_typ 分；fund_track_idx_code 对非指数基金也有值（取业绩比较基准里的第一个指数），判断是否指数基金用 gangtise_fund_basic_info 的 isIndexFund。⚠️ 财务附注 *_note：商誉减值准备 gdwl_imp_note 的正负号不统一（同一公司跨年也会翻号），加总、筛选前先取绝对值，个别公司的商誉账面价值 gdwl_bv_note 与「原值 − 减值」对不上；金融类公司管理费用附注的分项与合计不是同一口径，分项可能大于合计。宏观/行业数据（产量、价格、PMI 等）请改用 gangtise_edb_search，不要猜编码。",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -8185,7 +8282,7 @@
               },
               "noQueryDate": {
                 "type": "boolean",
-                "description": "声明**这个指标不接受查询日期**，本工具就不给它注入 date 下发的 tradeDate。用于 parameterList 里既没有 tradeDate 也没有 reportDate 的指标——公司属性 pty_*（主营业务/经营范围/注册地/法定代表人…）与证券属性 scr_*（上市市场/上市板块/上市日期/ISIN…）两族，以及 div_cash_paid_ratio（股利支付率）/ div_cash_yr（年度现金分红总额）/ pty_shr_reg（注册资本）、基金资料类的 fund_*（主代码 fund_main_code、成立日期 fund_estb_dt、是否 ETF fund_is_etf、业绩比较基准 fund_bmk、上市日期 fund_lst_dt 等；同族其余的净值、规模、分类、收益排名、定开与跟踪标的等要 tradeDate）。不加这个开关，它们一律报 100003「不支持参数 tradeDate」而取不到数。可与真实参数共存（如 { indicatorCode: 'div_cash_yr', parameters: [{ paramKey: 'fiscalYear', paramValue: '2025' }], noQueryDate: true }）。加了这个开关仍要补齐该指标 parameterList 里其余 required 键（如上例的 fiscalYear），缺了报 100001 并指名。⚠️ 只对**确实不要日期**的指标加：给要日期的指标加上会变成「缺少必填参数 tradeDate」——注意 scr_ 里的 scr_concept 反而**必填 tradeDate**，别给它加。哪些指标属于这一类以 gangtise_indicator_search 返回的 parameterList 为准，别按 code 前缀推断（同一前缀下两类都有）。"
+                "description": "声明**这个指标不接受查询日期**，本工具就不给它注入 date 下发的 tradeDate。用于 parameterList 里既没有 tradeDate 也没有 reportDate 的指标——公司属性 pty_*（主营业务/经营范围/注册地/法定代表人…）与证券属性 scr_*（上市市场/上市板块/上市日期/ISIN…）两族，以及 div_cash_paid_ratio（股利支付率）/ div_cash_yr（年度现金分红总额）/ pty_shr_reg（注册资本）、基金资料类的 fund_*（主代码 fund_main_code、成立日期 fund_estb_dt、是否 ETF fund_is_etf、业绩比较基准 fund_bmk、上市日期 fund_lst_dt、最高费率 fund_*_fee_max、发行 fund_iss_* 等；同族其余的净值、规模、分类、评级、收益排名、定开与跟踪标的等要 tradeDate）。不加这个开关，它们一律报 100003「不支持参数 tradeDate」而取不到数。可与真实参数共存（如 { indicatorCode: 'div_cash_yr', parameters: [{ paramKey: 'fiscalYear', paramValue: '2025' }], noQueryDate: true }）。加了这个开关仍要补齐该指标 parameterList 里其余 required 键（如上例的 fiscalYear），缺了报 100001 并指名。⚠️ 只对**确实不要日期**的指标加：给要日期的指标加上会变成「缺少必填参数 tradeDate」——注意 scr_ 里的 scr_concept 反而**必填 tradeDate**，别给它加。哪些指标属于这一类以 gangtise_indicator_search 返回的 parameterList 为准，别按 code 前缀推断（同一前缀下两类都有）。"
               }
             },
             "required": [
@@ -8387,7 +8484,7 @@
               },
               "noQueryDate": {
                 "type": "boolean",
-                "description": "声明**这个指标不接受查询日期**，本工具就不给它注入 date 下发的 tradeDate。用于 parameterList 里既没有 tradeDate 也没有 reportDate 的指标——公司属性 pty_*（主营业务/经营范围/注册地/法定代表人…）与证券属性 scr_*（上市市场/上市板块/上市日期/ISIN…）两族，以及 div_cash_paid_ratio（股利支付率）/ div_cash_yr（年度现金分红总额）/ pty_shr_reg（注册资本）、基金资料类的 fund_*（主代码 fund_main_code、成立日期 fund_estb_dt、是否 ETF fund_is_etf、业绩比较基准 fund_bmk、上市日期 fund_lst_dt 等；同族其余的净值、规模、分类、收益排名、定开与跟踪标的等要 tradeDate）。不加这个开关，它们一律报 100003「不支持参数 tradeDate」而取不到数。可与真实参数共存（如 { indicatorCode: 'div_cash_yr', parameters: [{ paramKey: 'fiscalYear', paramValue: '2025' }], noQueryDate: true }）。加了这个开关仍要补齐该指标 parameterList 里其余 required 键（如上例的 fiscalYear），缺了报 100001 并指名。⚠️ 只对**确实不要日期**的指标加：给要日期的指标加上会变成「缺少必填参数 tradeDate」——注意 scr_ 里的 scr_concept 反而**必填 tradeDate**，别给它加。哪些指标属于这一类以 gangtise_indicator_search 返回的 parameterList 为准，别按 code 前缀推断（同一前缀下两类都有）。 📌 本端点上这个开关**同时解锁了按静态属性筛股**——`contains` / `notcontains` 正是 pty_*/scr_* 这类字符串指标最自然的用法（筛上市板块、筛经营范围、筛注册地）。"
+                "description": "声明**这个指标不接受查询日期**，本工具就不给它注入 date 下发的 tradeDate。用于 parameterList 里既没有 tradeDate 也没有 reportDate 的指标——公司属性 pty_*（主营业务/经营范围/注册地/法定代表人…）与证券属性 scr_*（上市市场/上市板块/上市日期/ISIN…）两族，以及 div_cash_paid_ratio（股利支付率）/ div_cash_yr（年度现金分红总额）/ pty_shr_reg（注册资本）、基金资料类的 fund_*（主代码 fund_main_code、成立日期 fund_estb_dt、是否 ETF fund_is_etf、业绩比较基准 fund_bmk、上市日期 fund_lst_dt、最高费率 fund_*_fee_max、发行 fund_iss_* 等；同族其余的净值、规模、分类、评级、收益排名、定开与跟踪标的等要 tradeDate）。不加这个开关，它们一律报 100003「不支持参数 tradeDate」而取不到数。可与真实参数共存（如 { indicatorCode: 'div_cash_yr', parameters: [{ paramKey: 'fiscalYear', paramValue: '2025' }], noQueryDate: true }）。加了这个开关仍要补齐该指标 parameterList 里其余 required 键（如上例的 fiscalYear），缺了报 100001 并指名。⚠️ 只对**确实不要日期**的指标加：给要日期的指标加上会变成「缺少必填参数 tradeDate」——注意 scr_ 里的 scr_concept 反而**必填 tradeDate**，别给它加。哪些指标属于这一类以 gangtise_indicator_search 返回的 parameterList 为准，别按 code 前缀推断（同一前缀下两类都有）。 📌 本端点上这个开关**同时解锁了按静态属性筛股**——`contains` / `notcontains` 正是 pty_*/scr_* 这类字符串指标最自然的用法（筛上市板块、筛经营范围、筛注册地）。"
               }
             },
             "required": [

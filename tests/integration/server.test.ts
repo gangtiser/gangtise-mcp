@@ -746,6 +746,23 @@ describe("MCP server integration", () => {
     expect((result.content as Array<{ text: string }>)[0].text).toContain("暂无")
   })
 
+  // 没有内容的公司，接口报 130001 或回 data: null：不能落到「核对查询条件 / EDE 指标权限」或「异常响应，请重试」上
+  // （重试照样按次计费）；别的错误照常报错。
+  it("the AI content tools say there is no content on 130001, a null payload and null content", async () => {
+    const { ApiError } = await import("../../src/core/errors.js")
+    for (const name of ["gangtise_one_pager", "gangtise_marginal_change", "gangtise_investment_logic", "gangtise_peer_comparison", "gangtise_research_outline"]) {
+      const call = mockClient.call as ReturnType<typeof vi.fn>
+      for (const answer of [() => call.mockRejectedValueOnce(new ApiError("数据未找到", "130001", 404)), () => call.mockResolvedValueOnce(null), () => call.mockResolvedValueOnce({ content: null })]) {
+        answer()
+        const empty = await mcpClient.callTool({ name, arguments: { securityCode: "600485.SH" } })
+        expect(empty.isError, name).toBeFalsy()
+        expect((empty.content as Array<{ text: string }>)[0].text, name).toBe("该证券暂无相关 AI 生成内容（后端未生成或数据缺失）。")
+      }
+      call.mockRejectedValueOnce(new ApiError("证券代码无效", "120001", 400))
+      expect((await mcpClient.callTool({ name, arguments: { securityCode: "600485.SH" } })).isError, name).toBe(true)
+    }
+  })
+
   // 🔴 预算钉的是 **instructions + tools/list 的合计**，不是单钉 instructions。
   //
   // 单钉 instructions 会奖励一个错误的动作：把一句话从 instructions 挪回 22 个工具的参数
@@ -1036,6 +1053,7 @@ const CLOSED_SET_SNAPSHOT = [
     "fund_stock_portfolio.positionType",
     "fund_industry_allocation.industryStandard",
     "fund_industry_allocation.positionType",
+    "fund_strategy_operation.announcementType",
     "web_search.freshness",
     "web_search.minTier",
     "income_statement_hk.period",

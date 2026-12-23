@@ -1,7 +1,8 @@
 import { closesWindow } from "../core/etfComponents.js"
-import type { ToolExamples } from "../mcp/contract.examples.js"
+import { paged, type ToolExamples } from "../mcp/contract.examples.js"
 
 const P = "/application/open-fundamental/fund"
+const STRATEGY = "/application/open-ai/fund/strategy-operation"
 const H1 = { startDate: "2026-06-30", endDate: "2026-06-30" }
 
 export const fundExamples: ToolExamples = {
@@ -84,5 +85,17 @@ export const fundExamples: ToolExamples = {
   ],
   gangtise_fund_etf_share_change: [
     { title: "日期筛交易日", args: { fundCodeList: ["510300.SH"], startDate: "2026-09-01", endDate: "2026-09-30" }, expect: { requests: [{ method: "POST", path: `${P}/etf-share-change`, body: { fundCodeList: ["510300.SH"], startDate: "2026-09-01", endDate: "2026-09-30" } }] } },
+  ],
+  gangtise_fund_strategy_operation: [
+    { title: "默认取满一页 100 条，按公告类型与发布时间筛", args: { fundCodeList: ["110011.OF"], announcementType: "periodicReport", startTime: "2026-06-01 00:00:00", endTime: "2026-12-01 00:00:00" }, expect: { requests: [{ method: "POST", path: STRATEGY, body: { fundCodeList: ["110011.OF"], announcementType: "periodicReport", startTime: "2026-06-01 00:00:00", endTime: "2026-12-01 00:00:00", from: 0, size: 100 } }] } },
+    { title: "结果不满一页：只计一次，不复看 total 之后一行", args: { fundCodeList: ["110011.OF"] }, upstream: paged(3), expect: { requests: [{ method: "POST", path: STRATEGY, body: { fundCodeList: ["110011.OF"], from: 0, size: 100 } }] } },
+    { title: "fetchAll 按 100 一页取，只计两次", args: { fundCodeList: ["110011.OF"], fetchAll: true }, upstream: paged(150), expect: { requests: [
+        { method: "POST", path: STRATEGY, body: { fundCodeList: ["110011.OF"], from: 0, size: 100 } },
+        { method: "POST", path: STRATEGY, body: { fundCodeList: ["110011.OF"], from: 100, size: 50 } },
+      ] } },
+    { title: "预估超过 1000 积分（200 次请求）：只取首页、报出估算后拒绝", args: { fundCodeList: ["110011.OF"], fetchAll: true }, upstream: paged(20_001), expect: { rejects: /预计取 20001 条（5 积分\/次，每次最多 100 条，共 201 次），约 1005 积分.*confirmCost/, requests: [
+        { method: "POST", path: STRATEGY, body: { fundCodeList: ["110011.OF"], from: 0, size: 100 } },
+      ] } },
+    { title: "公告类型在 schema 层校验", args: { fundCodeList: ["110011.OF"], announcementType: "annual" }, expect: { rejects: /announcementType/ } },
   ],
 }

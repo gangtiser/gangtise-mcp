@@ -17,8 +17,8 @@ export const ALLOWED = [
   {
     id: "GHSA-mrhx-c7xc-m3w5",
     package: "zod",
-    reason: "修复只在 zod 4（4.6.6 起），3.x 没有修复版本；本服务的入参来自本机 stdio 客户端。随 0.4.0 迁移到 zod 4 后删除。",
-    expires: "2026-12-31",
+    reason: "修复只在 zod 4（4.6.6 起），3.x 没有修复版本；本服务的入参来自本机 stdio 客户端。迁移会改动全部工具的 inputSchema，随 0.4.0 一起做，迁移后删除本条。",
+    expires: "2027-03-31",
   },
 ]
 

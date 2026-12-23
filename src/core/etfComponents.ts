@@ -108,9 +108,10 @@ async function candidatesFor(name: string, lookup: CodeLookup): Promise<Candidat
   return [...exact, ...prefix.map((c) => ({ ...c, prefix: true }))]
 }
 
-/** 在 ETF 那一个市场的完全同名上市里取：只有一只就是它；两个交易所都挂的同一只债券取 ETF 自己的交易所。 */
+/** 在 ETF 那一个市场的完全同名上市里取：只有一只就是它；两个交易所都挂的同一只债券取 ETF 自己的
+ *  交易所。只对债券这样取：同名、分处两个交易所的两只股票是两家公司，没有价格就分不开。 */
 function narrow(candidates: Candidate[], etf: EtfContext): string | null {
-  const same = candidates.filter((c) => exchange(c.code) === etf.exchange)
+  const same = candidates.every((c) => c.category === "bond") ? candidates.filter((c) => exchange(c.code) === etf.exchange) : []
   const left = candidates.length > 1 && same.length ? same : candidates
   return left.length === 1 ? left[0].code : null
 }

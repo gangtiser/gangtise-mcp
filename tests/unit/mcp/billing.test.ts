@@ -44,7 +44,7 @@ const AMPLIFY_HINTS = [...new Set(Object.values(ENDPOINTS).flatMap((e) => (e.bil
 describe("billing labels", () => {
   it("labels every registered tool from the frozen vocabulary", async () => {
     const live = await listLiveTools()
-    expect(live).toHaveLength(154)
+    expect(live).toHaveLength(156)
     for (const tool of live) {
       const label = labelOf(tool.description ?? "")
       expect(inFrozenVocabulary(label), `${tool.name} 标签越界：${label}`).toBe(true)
@@ -168,7 +168,7 @@ describe("billing labels", () => {
     })
     const count = (kind: string) => kinds.filter((k) => k === kind).length
     expect(count("free")).toBe(50)
-    expect(count("fixed")).toBe(84)
+    expect(count("fixed")).toBe(86)
     expect(count("downstream")).toBe(1)
     // 3 个 EDE 取数（按所选指标）+ 下载网关（按下载类型）+ 观点正文（按观点类型）。
     expect(count("variable")).toBe(5)
@@ -324,7 +324,7 @@ describe("tool description boundaries", () => {
     // instructions ③ 声明「AI 除注明外均取预生成内容」；描述若还写「生成」，
     // 模型会看到 instructions 与描述互相打架。
     const byName = new Map((await listLiveTools()).map((t) => [t.name, t.description ?? ""]))
-    for (const name of ["gangtise_one_pager", "gangtise_investment_logic", "gangtise_peer_comparison", "gangtise_research_outline"]) {
+    for (const name of ["gangtise_one_pager", "gangtise_marginal_change", "gangtise_investment_logic", "gangtise_peer_comparison", "gangtise_research_outline"]) {
       expect(byName.get(name), `${name} 应写「获取」`).toMatch(/^获取/)
     }
   })

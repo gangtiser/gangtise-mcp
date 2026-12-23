@@ -3,7 +3,7 @@ import { createHash } from "node:crypto"
 import { COST_LIMIT, PAGE_CONCURRENCY } from "./config.js"
 import { ApiError, ResponseShapeError, ValidationError, errorMessage } from "./errors.js"
 import { markPartial, type PartialReason } from "./partial.js"
-import { perRowBilling, type EndpointDefinition, type RowId } from "./endpoints.js"
+import { pagedBilling, type EndpointDefinition, type PagedBilling, type RowId } from "./endpoints.js"
 import { normalizeRows } from "./normalize.js"
 import { costConfirmed, currentSignal } from "./requestContext.js"
 import { CALL_LIMITS } from "./scheduler.js"
@@ -18,23 +18,29 @@ const MAX_PAGES = CALL_LIMITS.maxPages
 /** 整页积分超过它的端点，额度保护先取 1 条探 total（见 requestPaginated）。 */
 const PROBE_ABOVE_CREDITS = 50
 
-/** 按条计费的积分预估：超过阈值、且本次调用没确认花费（confirmCost）时拒绝并报出估算。分页层与
+/** `rows` 行要花多少积分：按次计费的按请求次数（一次最多 `rowsPerCall` 行），其余按行。 */
+function creditsFor(rows: number, { price, rowsPerCall = 1 }: PagedBilling): number {
+  return Math.round(Math.ceil(rows / rowsPerCall) * price * 100) / 100
+}
+
+/** 按条或按次计费的积分预估：超过阈值、且本次调用没确认花费（confirmCost）时拒绝并报出估算。分页层与
  *  按 ID 取正文共用这一句话。`duplicated` 是探总数时会重复计费的行，算进积分；`fetched` 是为估算
  *  已经取了多少行（没发请求就不写）。 */
 export function assertWithinCostLimit(
   estimate: { rows: number; duplicated?: number; fetched?: number },
-  billing: { price: number; unit?: string },
+  billing: PagedBilling,
   advice: string,
   costLimit: number = COST_LIMIT,
 ): void {
   if (costLimit <= 0 || costConfirmed()) return
   const { rows, duplicated = 0, fetched } = estimate
-  const credits = Math.round((rows + duplicated) * billing.price * 100) / 100
+  const credits = creditsFor(rows + duplicated, billing)
   if (credits <= costLimit) return
   const unit = billing.unit ?? "条"
   const probe = duplicated > 0 ? `（含探总数时重复计费的 ${duplicated} ${unit}）` : ""
   const spent = fetched === undefined ? "尚未发出请求" : `为获知总数已取 ${fetched} ${unit}`
-  throw new ValidationError(`本次预计取 ${rows} ${unit}（${billing.price} 积分/${unit}），约 ${credits} 积分${probe}，超过积分预估保护（${costLimit} 积分）；${spent}。${advice}；确认要全部取回，再传 confirmCost: true 重试。`)
+  const price = billing.rowsPerCall === undefined ? `${billing.price} 积分/${unit}` : `${billing.price} 积分/次，每次最多 ${billing.rowsPerCall} 条，共 ${Math.ceil(rows / billing.rowsPerCall)} 次`
+  throw new ValidationError(`本次预计取 ${rows} ${unit}（${price}），约 ${credits} 积分${probe}，超过积分预估保护（${costLimit} 积分）；${spent}。${advice}；确认要全部取回，再传 confirmCost: true 重试。`)
 }
 
 export interface PageRequest {
@@ -219,7 +225,7 @@ async function probeBeyondTotal(
   // ⚠️ 别按 `retry === "no-replay"` 跳过本探针。两个理由：`no-replay` 治的是「重放一个
   // 服务端可能已执行的请求」，而探针是一次**新**请求，不是重放；且同时分页 + no-replay 的
   // ai.hot-topic 与两个带正文的观点列表都是按行计费，空探针零行零积分，跳过换不来省钱，
-  // 只会让这几个端点失去封顶检测。撞到封顶时那一行的成本，正是发现「你拿到的是截断数据」的代价。
+  // 只会让这几个端点失去封顶检测。按次计费的空探针要钱，在调用点就跳过了。撞到封顶时那一行的成本，正是发现「你拿到的是截断数据」的代价。
   try {
     const beyond = await http.requestJson<Record<string, unknown>>(endpoint, { ...initialBody, from: total, size: 1 })
     if (!isPaginatedListResponse(beyond)) return "clean"
@@ -287,15 +293,15 @@ export async function requestPaginated(http: PageFetcher, endpoint: EndpointDefi
   const windowRoom = maxWindow === undefined ? Number.POSITIVE_INFINITY : maxWindow - startFrom
   const fullPageSize = Math.min(requestedSize === undefined ? maxPageSize : Math.min(maxPageSize, requestedSize), windowRoom)
 
-  // 积分预估保护：按条计费的**多页**拉取（fetchAll，或 size 超过单页上限）先按计划行数 × 单价估算，
-  // 超过阈值且本次调用未确认花费（confirmCost）就拒绝。单页请求照常放行；最多也花不到阈值的不估；
-  // 按次计费与不可估的不管。整页就超过 PROBE_ABOVE_CREDITS 的端点先取 1 条探 total，被拒时只花这
-  // 1 条；放行后从同一偏移按整页重取，页边界与平时一致，那 1 条计费两次（结果记 _cost_probe）。
+  // 积分预估保护：按条或按次计费的**多页**拉取（fetchAll，或 size 超过单页上限）先按计划行数（按次计费的按页数）
+  // × 单价估算，超过阈值且本次调用未确认花费（confirmCost）就拒绝。单页请求照常放行；最多也花不到阈值的不估；
+  // 不可估的不管。按条计费、整页就超过 PROBE_ABOVE_CREDITS 的端点先取 1 条探 total，被拒时只花这
+  // 1 条（按次计费的取 1 条与取整页同价，不探）；放行后从同一偏移按整页重取，页边界与平时一致，那 1 条计费两次（结果记 _cost_probe）。
   // 便宜的端点由首页带回 total，扇出前再核，被拒时最多花一整页。
-  const billing = perRowBilling(endpoint)
+  const billing = pagedBilling(endpoint)
   const rowCeiling = Math.min(windowRoom, requestedSize ?? Number.POSITIVE_INFINITY, MAX_PAGES * maxPageSize)
   const guarded = billing !== undefined && costLimit > 0 && (requestedSize === undefined || requestedSize > maxPageSize)
-    && rowCeiling * billing.price > costLimit && !costConfirmed()
+    && creditsFor(rowCeiling, billing) > costLimit && !costConfirmed()
   const refuseIfCostly = (reportedTotal: number, fetched: number, duplicated: number): void => {
     if (!guarded || !billing) return
     const rows = Math.min(Math.max(reportedTotal - startFrom, 0), rowCeiling)
@@ -303,7 +309,7 @@ export async function requestPaginated(http: PageFetcher, endpoint: EndpointDefi
   }
   let probe: Record<string, unknown> | undefined
   let extraProbeRows = 0
-  if (guarded && billing && fullPageSize * billing.price > PROBE_ABOVE_CREDITS) {
+  if (guarded && billing && billing.rowsPerCall === undefined && creditsFor(fullPageSize, billing) > PROBE_ABOVE_CREDITS) {
     const reply = await http.requestJson<Record<string, unknown>>(endpoint, { ...initialBody, from: startFrom, size: 1 })
     if (!isPaginatedListResponse(reply)) {
       // 形状不对：当首页交给下面的异形分支，不再花一整页复看。
@@ -348,6 +354,8 @@ export async function requestPaginated(http: PageFetcher, endpoint: EndpointDefi
   /** total 是不是上限值：窗口已知时直接判，否则探一行。返回要追加的原因与详情。 */
   const checkTotalCap = async (): Promise<{ reason: "total_capped" | "total_drift"; detail?: Record<string, unknown> } | undefined> => {
     if (!probeFits) return { reason: "total_capped", detail: totalCappedDetail("window", total, maxWindow) }
+    // 按次计费的不探：空探针也是一次请求、照样计费（取 3 条就要付两次）。代价是封顶、以及最后一页之后的 total 变化看不出来。
+    if (billing?.rowsPerCall !== undefined) return undefined
     const verdict = await probeBeyondTotal(http, endpoint, initialBody, total)
     if (verdict === "capped") return { reason: "total_capped", detail: totalCappedDetail("rows_beyond", total) }
     if (verdict === "refused") return { reason: "total_capped", detail: totalCappedDetail("refused", total) }

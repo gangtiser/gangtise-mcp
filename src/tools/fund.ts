@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { dateString } from "../core/dateContext.js"
+import { dateString, dateTimeString } from "../core/dateContext.js"
 import { addComponentCodes, clientLookup } from "../core/etfComponents.js"
 import { defineJsonTool, type FamilyModule, type JsonToolSpec, type ZodShape } from "../mcp/define.js"
 import { enumList, nonEmptyList, uniqueFieldList } from "../mcp/schemas.js"
@@ -16,6 +16,7 @@ const positionType = z.enum(["top", "all"]).optional().describe("top=重仓（�
 const CODE_EMPTY = "0 行结果：基金代码查不到时返回空、不报错——场外用 .OF、场内用 .SH / .SZ，后缀大写，别传股票代码"
 const emptyHint = (spec: JsonToolSpec): string => {
   if (spec.name === "gangtise_fund_manager_info") return "0 行结果：按姓名精确匹配，查不到返回空、不报错——核对姓名用字。"
+  if (spec.name === "gangtise_fund_strategy_operation") return `${CODE_EMPTY}；也可能是发布时间区间内没有招募说明书或定期报告。`
   if (spec.name.startsWith("gangtise_fund_etf_pcf_")) return "0 行结果：代码查不到时返回空、不报错——申赎清单只有 ETF 有，用场内代码（.SH / .SZ），后缀大写。"
   const shape = spec.inputSchema
   if (!("startDate" in shape)) return `${CODE_EMPTY}。`
@@ -136,7 +137,7 @@ const specs: JsonToolSpec[] = [
     "gangtise_fund_etf_pcf_header",
     "extended",
     "fund.etf-pcf-header",
-    "查询 ETF 最新一份申购赎回清单的参数（没有日期参数，查不了历史清单）：申赎状态、最小申赎单位（份）及其净值（元）、单日申购 / 赎回上限（份，无上限为 null）、现金差额与预估现金（元，可为负）、现金替代比例上限（%）、成分数。",
+    "查询 ETF 最新一份申购赎回清单的参数（没有日期参数；历史某日的现金差额、申赎上限等用 gangtise_indicator_cross_section 的 fund_etf_* 指标）：申赎状态、最小申赎单位（份）及其净值（元）、单日申购 / 赎回上限（份，无上限为 null）、现金差额与预估现金（元，可为负）、现金替代比例上限（%）、成分数。",
     {},
     false,
   ),
@@ -157,12 +158,25 @@ const specs: JsonToolSpec[] = [
     "fund.etf-share-change",
     "查询 ETF 逐交易日的份额（万份）与规模（万元）及较上期变动，sharesChangeRate 为份额变化率（%），按日期倒序。",
   ),
+  {
+    name: "gangtise_fund_strategy_operation",
+    tier: "extended",
+    endpointKey: "fund.strategy-operation",
+    description: "查询基金投资策略与运作要点（AI 从招募说明书与季报、中报、年报提炼）：每份公告一段 summary 与若干要点 pointList，要点按 category 分为 strategy 投资策略 / action 运作 / marketView 市场观点 / plan 后市计划，附公告原文摘录 quote。一行 = 一只基金代码 × 一份公告，按发布时间倒序；招募说明书的 reportDate 为 null。A / C 等份额内容相同，只传一个份额。每次请求最多 100 条、按请求次数计费：size 默认 100，100 以内同价，超过时每 100 条计一次。",
+    paginated: true,
+    inputSchema: {
+      fundCodeList: codes,
+      announcementType: z.enum(["prospectus", "periodicReport"]).optional().describe("prospectus=招募说明书 | periodicReport=季报 / 中报 / 年报，省略两类都返回"),
+      startTime: dateTimeString.optional().describe("按公告发布时间筛；早于账号可查范围时整批报 110003"),
+      endTime: dateTimeString.optional(),
+    },
+  },
 ]
 
 export const fundFamily: FamilyModule = {
   name: "fund",
   routingHint:
-    "基金：fund_*（资金流向除外）收带大写后缀的基金代码（场外 005827.OF，场内 510300.SH / 159967.SZ；经理信息按姓名查）；基金可用 gangtise_securities_search（category=fund）按 6 位代码或简称换代码。代码查不到返回空、不报错。按次计费，多只合并成一次查；结果按 fundCode 对应。不分页，超过 10000 行整批报 100006。日期筛报告期（净值与 ETF 份额筛交易日），两端都省略取账号可回溯窗口内全部，而非最新一期。",
+    "基金：fund_*（资金流向除外）收带大写后缀的基金代码（场外 005827.OF，场内 510300.SH / 159967.SZ；经理信息按姓名查）；基金可用 gangtise_securities_search（category=fund）按 6 位代码或简称换代码。代码查不到返回空、不报错。按次计费，多只合并成一次查；结果按 fundCode 对应。除策略运作要点外：不分页，超过 10000 行整批报 100006。日期筛报告期（净值与 ETF 份额筛交易日），两端都省略取账号可回溯窗口内全部，而非最新一期。",
   endpoints: fundEndpoints,
   tools: specs.map((spec) => defineJsonTool({ ...spec, emptyHint: emptyHint(spec) })),
 }

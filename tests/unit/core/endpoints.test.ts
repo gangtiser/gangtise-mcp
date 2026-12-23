@@ -18,6 +18,7 @@ import { ENDPOINTS } from "../../../src/core/endpoints.js"
 const NO_REPLAY_KEYS = [
   "ai.knowledge-batch",
   "ai.one-pager",
+  "ai.marginal-change",
   "ai.investment-logic",
   "ai.peer-comparison",
   "ai.earnings-review.get-id",
@@ -85,6 +86,7 @@ const NO_REPLAY_KEYS = [
   "fund.etf-pcf-header",
   "fund.etf-pcf-components",
   "fund.etf-share-change",
+  "fund.strategy-operation",
   // 按条计费的会议线索、按次计费的联网搜索。
   "insight.highlight.list",
   "tool.web-search",
@@ -111,10 +113,12 @@ const NO_999999_KEYS = ["indicator.search", "indicator.cross-section", "indicato
 const SLOW_AI_KEYS = [
   "ai.stock-summary.list",
   "ai.one-pager",
+  "ai.marginal-change",
   "ai.investment-logic",
   "ai.peer-comparison",
   "ai.theme-tracking",
   "ai.research-outline",
+  "fund.strategy-operation",
   "ai.management-discuss-announcement",
   "ai.management-discuss-earnings-call",
 ].sort()

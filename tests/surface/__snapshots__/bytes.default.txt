@@ -1,6 +1,6 @@
-tools: 127
-tools/list bytes: 201071
-instructions bytes: 3530
+tools: 129
+tools/list bytes: 205000
+instructions bytes: 3566
 
    396  gangtise_current_date
    763  gangtise_lookup
@@ -40,11 +40,11 @@ instructions bytes: 3530
   4346  gangtise_realtime
   1674  gangtise_fund_flow
   1978  gangtise_sector_fund_flow
-  2705  gangtise_income_statement
-  2317  gangtise_balance_sheet
-  2704  gangtise_cash_flow
-  1646  gangtise_main_business
-  1156  gangtise_top_holders
+  3025  gangtise_income_statement
+  2637  gangtise_balance_sheet
+  3024  gangtise_cash_flow
+  1781  gangtise_main_business
+  1380  gangtise_top_holders
   1216  gangtise_earning_forecast
   2066  gangtise_valuation_analysis
    989  gangtise_bond_basic_info
@@ -75,9 +75,10 @@ instructions bytes: 3530
    791  gangtise_fund_bond_type_allocation
    676  gangtise_fund_fund_portfolio
    919  gangtise_fund_fund_type_allocation
-   717  gangtise_fund_etf_pcf_header
+   799  gangtise_fund_etf_pcf_header
   1331  gangtise_fund_etf_pcf_components
    701  gangtise_fund_etf_share_change
+  1616  gangtise_fund_strategy_operation
    886  gangtise_stock_summary
   1826  gangtise_knowledge_batch
   1479  gangtise_security_clue_list
@@ -90,6 +91,7 @@ instructions bytes: 3530
   1024  gangtise_management_sentiment_detail
    819  gangtise_theme_tracking
    433  gangtise_one_pager
+   686  gangtise_marginal_change
    443  gangtise_investment_logic
    448  gangtise_peer_comparison
    444  gangtise_research_outline
@@ -121,10 +123,10 @@ instructions bytes: 3530
    935  gangtise_concept_info
    982  gangtise_concept_securities
    756  gangtise_edb_data
-  3362  gangtise_indicator_search
-  7756  gangtise_indicator_cross_section
+  3468  gangtise_indicator_search
+  7815  gangtise_indicator_cross_section
   6408  gangtise_indicator_time_series
-  8896  gangtise_indicator_screener
+  8955  gangtise_indicator_screener
   2013  gangtise_web_search
   1134  gangtise_file_parse
    489  gangtise_file_parse_check

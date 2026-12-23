@@ -710,7 +710,7 @@ describe("volume unit is stated on every tool that returns it", () => {
   })
 })
 
-// 账号窗口外的部分不报错、直接不返回：最早一行比起点晚两周以上才提示，两周内是节假日与停牌。
+// 账号窗口外的部分不报错、直接不返回：最早一行比起点晚两周以上才提示，两周内是节假日（分钟 K 还有停牌）。
 describe("late first row note", () => {
   const rowsFrom = (day: string) => ({ call: vi.fn().mockResolvedValue({ total: 1, fieldList: ["securityCode", "tradeDate", "close"], list: [["600519.SH", day, 1]] }), download: vi.fn() }) as unknown as GangtiseClient
   const noteOf = async (client: GangtiseClient, args: Record<string, unknown>) => {
@@ -720,6 +720,14 @@ describe("late first row note", () => {
 
   it("notes a first row more than two weeks after the requested start", async () => {
     expect(await noteOf(rowsFrom("2021-09-01"), { security: "600519.SH", startDate: "2021-08-01", endDate: "2021-09-30" })).toMatch(/最早一行是 2021-09-01，比请求的起点 2021-08-01 晚 31 天/)
+  })
+
+  // 停牌期间日 K 照常每个交易日一行、分钟 K 没有行：复牌晚只可能是分钟 K 晚到的原因。
+  it("blames a trading halt for late minute bars only", async () => {
+    expect(await noteOf(rowsFrom("2021-09-01"), { security: "600519.SH", startDate: "2021-08-01", endDate: "2021-09-30" })).not.toMatch(/复牌/)
+    const client = { call: vi.fn().mockResolvedValue({ total: 1, fieldList: ["securityCode", "tradeTime", "close"], list: [["600519.SH", "2021-09-01 09:30:00", 1]] }), download: vi.fn() } as unknown as GangtiseClient
+    const result = await (await connect(client)).callTool({ name: "gangtise_minute_kline", arguments: { security: "600519.SH", startTime: "2021-08-01 09:30:00" } })
+    expect((JSON.parse((result.content as Array<{ text: string }>)[0].text) as { _note?: string })._note).toMatch(/晚 31 天：可能上市或复牌晚于起点/)
   })
 
   it("stays quiet within two weeks, and without a start date", async () => {
@@ -733,7 +741,7 @@ describe("late first row note", () => {
       ["000858.SZ", "2021-08-02", 1], ["600519.SH", "2021-08-02", 1], ["601318.SH", "2023-01-03", 1],
     ] }), download: vi.fn() } as unknown as GangtiseClient
     const note = await noteOf(client, { security: ["600519.SH", "000858.SZ", "601318.SH", "00700.HK"], startDate: "2021-08-02", endDate: "2023-06-30" })
-    expect(note).toMatch(/以下证券的最早一行比请求的起点 2021-08-02 晚 14 天以上：601318\.SH（2023-01-03）；以下证券没有返回任何行：00700\.HK。可能上市或复牌晚于起点、代码有误/)
+    expect(note).toMatch(/以下证券的最早一行比请求的起点 2021-08-02 晚 14 天以上：601318\.SH（2023-01-03）；以下证券没有返回任何行：00700\.HK。可能上市晚于起点、代码有误/)
     expect(note).not.toMatch(/600519|000858/)
     // 整个结果的最早一行没晚到，只看整体就发现不了。
     expect(await noteOf(client, { security: "600519.SH", startDate: "2021-08-02", endDate: "2023-06-30" })).toBeUndefined()
@@ -741,7 +749,7 @@ describe("late first row note", () => {
 
   it("tells an empty minute-bar range apart from a quiet market", async () => {
     const result = await (await connect(makeMockClient())).callTool({ name: "gangtise_minute_kline", arguments: { security: "600519.SH", startTime: "2015-01-05 09:30:00", endTime: "2015-01-05 15:00:00" } })
-    expect((result.content as Array<{ text: string }>)[0].text).toMatch(/分钟线可查的历史是随日期滚动的短窗口/)
+    expect((result.content as Array<{ text: string }>)[0].text).toMatch(/分钟线可查的历史是随日期滚动的短窗口.*停牌期间没有分钟线/)
   })
 })
 

@@ -222,11 +222,22 @@ export const downloadSpecs: DownloadToolSpec[] = [
   },
 ]
 
+const NO_AI_CONTENT = "该证券暂无相关 AI 生成内容（后端未生成或数据缺失）。"
+
 function aiContentRun(endpointKey: string): ToolSpec["run"] {
   return async ({ client }, args) => {
-    const result = await client.call(endpointKey, args) as { content?: string }
+    let result: { content?: string | null } | null
+    try {
+      result = await client.call(endpointKey, args) as { content?: string | null } | null
+    } catch (error) {
+      // 没有内容有几种写法：边际变化回 404 + 130001，一页纸与投资逻辑回 data: null，也可能是 content: null。入参只有证券代码、代码无效
+      // 另报 120001，所以「未找到」就是没生成过；当异常报错会让人重试按次计费的接口。
+      if (error instanceof ApiError && error.code === "130001") return textResult(NO_AI_CONTENT)
+      throw error
+    }
+    if (result === null || result?.content === null) return textResult(NO_AI_CONTENT)
     if (typeof result?.content === "string") {
-      if (!result.content.trim()) return textResult("该证券暂无相关 AI 生成内容（后端未生成或数据缺失）。")
+      if (!result.content.trim()) return textResult(NO_AI_CONTENT)
       return contentResult(await buildTextResult(result.content))
     }
     return contentResult(await buildToolContent(normalizeRows(result)))
@@ -391,6 +402,15 @@ export function aiFamily(opts: AiToolOptions): FamilyModule {
         description: "获取指定证券的 AI 一页纸投资摘要，返回 Markdown 内容。",
         input: { securityCode: nonEmptyString.describe("A 股或港股证券代码") },
         run: aiContentRun("ai.one-pager"),
+      }),
+      defineTool({
+        name: "gangtise_marginal_change",
+        tier: "core",
+        access: "read",
+        endpoint: "ai.marginal-change",
+        description: "获取指定公司近期的边际变化（经营、产品、订单、业绩预期等），返回 Markdown：按日期倒排、最新在前，每条标注主题与变化方向。篇幅很长、常会落盘，只看近况读开头几段即可；文末 <reference> 里是引用出处的 JSON，不是正文。",
+        input: { securityCode: nonEmptyString.describe("A 股或港股证券代码，一次一只") },
+        run: aiContentRun("ai.marginal-change"),
       }),
       defineTool({
         name: "gangtise_investment_logic",

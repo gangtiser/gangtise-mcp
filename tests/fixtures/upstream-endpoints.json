@@ -1,7 +1,7 @@
 {
   "source": "gangtise-openapi-cli",
-  "version": "0.54.0",
-  "commit": "263ca1e39993c68de5b29ecdae29270e731264b3",
+  "version": "0.55.0",
+  "commit": "5cf2e62d9b52d474f1d62b688f6b0a835649888e",
   "endpoints": {
     "ai.earnings-review.get-content": {
       "method": "POST",
@@ -142,6 +142,17 @@
       "billing": {
         "per": "row",
         "price": 5
+      }
+    },
+    "ai.marginal-change": {
+      "method": "POST",
+      "path": "/application/open-ai/agent/marginal-change",
+      "kind": "json",
+      "retry": "no-replay",
+      "timeoutMs": 120000,
+      "billing": {
+        "per": "call",
+        "price": 10
       }
     },
     "ai.one-pager": {
@@ -619,6 +630,25 @@
       "billing": {
         "per": "call",
         "price": 0.4
+      }
+    },
+    "fund.strategy-operation": {
+      "method": "POST",
+      "path": "/application/open-ai/fund/strategy-operation",
+      "kind": "json",
+      "retry": "no-replay",
+      "timeoutMs": 120000,
+      "rowId": [
+        "fundCode",
+        "source.sourceId"
+      ],
+      "expects": "list",
+      "pagination": {
+        "maxPageSize": 100
+      },
+      "billing": {
+        "per": "call",
+        "price": 5
       }
     },
     "fund.top10-holders": {

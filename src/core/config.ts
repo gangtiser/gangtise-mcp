@@ -120,12 +120,7 @@ export interface CliConfig {
  *  本地代理与测试桩都在那里。 */
 function warnIfPlainHttp(baseUrl: string): void {
   if (plainHttpWarned) return
-  let url: URL
-  try {
-    url = new URL(baseUrl)
-  } catch {
-    return
-  }
+  const url = new URL(baseUrl)
   if (url.protocol !== "http:") return
   const host = url.hostname.replace(/^\[|\]$/g, "")
   // 127. 前缀只在 IP 地址上才是本机：127.proxy.example.com 是远端域名。
@@ -138,6 +133,16 @@ function warnIfPlainHttp(baseUrl: string): void {
  *  若原样生效，每个请求都会发往空地址。有值时去掉首尾空白（粘贴进配置时常带上）。 */
 function envValue(name: string): string | undefined {
   return process.env[name]?.trim() || undefined
+}
+
+/** GANGTISE_BASE_URL，未设置时用默认地址。漏写 `https://` 时第一个请求只会报一句 Invalid URL，看不出是哪个变量、
+ *  错在哪里，所以启动时就校验。 */
+function resolveBaseUrl(): string {
+  const baseUrl = envValue("GANGTISE_BASE_URL") ?? DEFAULT_BASE_URL
+  if (!URL.canParse(baseUrl) || !["https:", "http:"].includes(new URL(baseUrl).protocol)) {
+    throw new ConfigError(`GANGTISE_BASE_URL is not an http(s) URL. Write the scheme too, as in ${DEFAULT_BASE_URL}, or unset it to use that address.`)
+  }
+  return baseUrl
 }
 
 /** GANGTISE_PROXY：查询、下载与上传都经这个 HTTP(S) 代理转发（与 gangtise CLI 同名同口径）。只读这一个变量、
@@ -181,7 +186,7 @@ export function loadConfig(): CliConfig {
   const asyncTimeoutValue = process.env.GANGTISE_MCP_ASYNC_TIMEOUT_MS
   const asyncTimeoutMs = asyncTimeoutValue ? Number(asyncTimeoutValue) : DEFAULT_ASYNC_TIMEOUT_MS
 
-  const baseUrl = envValue("GANGTISE_BASE_URL") ?? DEFAULT_BASE_URL
+  const baseUrl = resolveBaseUrl()
   warnIfPlainHttp(baseUrl)
   // 启动时就校验：写错的代理地址在发出任何请求之前报错。
   resolveProxyUrl()

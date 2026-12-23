@@ -6,14 +6,15 @@
 
 README 仅列最近 5 个版本的一行摘要，完整明细见 [CHANGELOG.md](CHANGELOG.md)：
 
+- **0.3.16 — 2026-12-23**：新增边际变化 `gangtise_marginal_change`（10 积分/次）与基金投资策略与运作要点 `gangtise_fund_strategy_operation`（5 积分/次、每次最多 100 条）；积分预估保护覆盖按次计费的翻页列表。⚠️ 三大报表与 `gangtise_top_holders` 所问年份或日期早于账号可查起点时整条报 `110003`（报错写明起点），只给 `endDate` 时只返回其前约三年的报告期（`gangtise_main_business` 约一年）。⚠️ ETF 申赎清单里没有价格可核对、同名而分处两个交易所的两只股票 `componentCode` 为 `null`。
 - **0.3.15 — 2026-11-28**：⚠️ 港股报表的 `fiscalYear` 按公司财年（与 `period` 标签的年份一致），此前用 `fiscalYear` N−1 取标签为 N 年季报的按标签年份重取。美股报表跨多个财年一次请求、各年都返回，不再要求给 `fiscalYear` 或 `startDate`。三大报表与 `gangtise_top_holders` 在 `latest` 取到所问年份或日期之外的报告期时带 `_note`（范围内一期都没有时另说明）；三大报表区间开头被账号可查范围截断时，经接口确认后带 `_note`；十大股东按日期查的空结果提示写明范围外返回空结果。指标搜索写明商誉减值准备正负号不统一等三条指标口径。工具数不变。
 - **0.3.14 — 2026-11-26**：⚠️ `gangtise_valuation_analysis` 的分位、均值、中位数与 ±1 标准差按所查区间统计（描述已写明）：要「近 5 年分位」把 `startDate` 设到 5 年前，短区间取到的不是历史分位。⚠️ ETF 申赎清单的 `componentCode` 只在唯一一只候选证券对得上时才填，分不开的行为 `null`（此前个别行可能补成同名或名称相近的另一只证券）。⚠️ `gangtise_realtime` 的停牌证券可能 `latestPrice` 与 `preClose` 都为 `0`，停牌前的价格用日 K 的 `close`。截面与条件选股里 `reportDate` 与 `tradeDate` 都必填的指标（`finc_pe`、`div_cash_yld` 等）只给 `reportDate` 即可，本工具把 `date` 作为 `tradeDate` 补上重发。工具数不变。
 - **0.3.13 — 2026-11-23**：新增环境变量 `GANGTISE_PROXY`，查询、下载与上传经 HTTP(S) 代理转发（只读这一个变量，不读 `HTTPS_PROXY` / `HTTP_PROXY`）；连不上接口或代理时报错末尾说明该查什么；登录失败最多试 3 次即报错。⚠️ 按篇计费、不自动重放的下载在取文件那一步失败时直接报错、不重发下载请求，稍后重试即可。工具与参数不变。
 - **0.3.12 — 2026-11-22**：⚠️ 三大报表与 `gangtise_top_holders` 不带 `period` / `fiscalYear` / 日期时返回全部历史报告期，只要最新一期传 `period: ['latest']`；年份、日期与 `period` 可单独传，只在 `period` 只给 `latest` 又带年份或日期时本地拒绝。⚠️ 美股报表须给 `fiscalYear` 或 `startDate`（或只取 `latest`），跨多个财年时逐年 / 分段请求后合并。港股 `fiscalYear` 按期末所在自然年筛，非 12 月财年公司的 `period` 标签按公司财年。多期结果按 `endDate` 降序；研报图表的 `startTime` / `endTime` 按发布时间筛选。工具数不变。
-- **0.3.11 — 2026-11-14**：⚠️ `gangtise_main_business` 的报告期筛选参数由 `periodList` 改名为 `period`（取值不变），用 `periodList` 取到的是全部报告期，按年报或中报汇总过的请重取。⚠️ A 股单季报表的第二、第四季度写 `interim` / `annual`，`q2` / `q4` 不再接受；返回行的 `period` 仍是报告名，「2025年报」那行是第四季度单季值、不是全年累计。⚠️ 三大报表与 `gangtise_top_holders` 只传 `latest` 以外的 `period`、不带 `fiscalYear` 或日期时本地拒绝（本接口这时返回最新一期）。工具数不变。
 
 ### 历史里程碑
 
+- **0.3.11**：⚠️ `gangtise_main_business` 的报告期筛选参数改名为 `period`（用 `periodList` 取到的是全部报告期）；A 股单季报表的第二、第四季度写 `interim` / `annual`。
 - **0.3.10**：新增海外观点 `gangtise_overseas_opinion_list`（0.1 积分/条）与海外观点账号搜索 `gangtise_overseas_account_search`（免费），`gangtise_opinion_detail` 新增 `kind=overseas`（10 积分/条）。
 - **0.3.9**：新增 AI 专家情报 `gangtise_expert_intel`（20 积分/条）与指数成分股权重 `gangtise_index_weight`（免费）；`gangtise_download` 新增 `kind=wechat_message` 下载群消息文件。⚠️ `gangtise_wechat_message_list` 的文档类取值为 `document`。
 - **0.3.8**：新增个股笔记四个工具（删除须显式确认）与板块资金流向 `gangtise_sector_fund_flow`；股票池可查所属租户的池。⚠️ `gangtise_indicator_time_series` 不传 `calendarType` 时由服务端按指标定日期轴。
@@ -49,7 +50,7 @@ README 仅列最近 5 个版本的一行摘要，完整明细见 [CHANGELOG.md](
 
 ## 功能覆盖
 
-默认列出 127 个工具（`GANGTISE_MCP_TOOLS=core` 为精简的 96 个，见下方「工具分档与选择」）。会改动账号数据的只有自选股池的 5 个、个股笔记的 3 个与云盘管理、上传；业绩点评、观点辩证与文件解析的提交每次都会新建一个计费任务，也标为非只读；其余全部只读。完整清单与每个参数的语义由 `tools/list` 提供，此处只列范围。
+默认列出 129 个工具（`GANGTISE_MCP_TOOLS=core` 为精简的 97 个，见下方「工具分档与选择」）。会改动账号数据的只有自选股池的 5 个、个股笔记的 3 个与云盘管理、上传；业绩点评、观点辩证与文件解析的提交每次都会新建一个计费任务，也标为非只读；其余全部只读。完整清单与每个参数的语义由 `tools/list` 提供，此处只列范围。
 
 | 类别 | 覆盖 |
 |---|---|
@@ -61,16 +62,16 @@ README 仅列最近 5 个版本的一行摘要，完整明细见 [CHANGELOG.md](
 | 行情 | A/港/美股日 K 与实时快照、分钟 K、指数日 K、A 股个股与板块资金流向；日 K / 实时 / 分钟 K 另覆盖沪深 ETF 与 20 个全球指数 |
 | 基本面 | A/港/美股三大报表（按代码后缀选市场，A 股可取单季）；A 股主营业务、估值、前十大股东、盈利预测 |
 | 债券 | 基本资料、日行情（交易所 + 银行间）、上清所估值、现金流、评级一览与评级变动（超过 10 只自动分批）、公告（可自动翻页）、发行人资料、发行明细、利率债发行计划、行权安排、违约债券 |
-| 公募基金 | 基本资料、费率、基金经理（按姓名）与历任经理、净值（含复权与货币基金收益）、份额与规模、持有人结构、前十大持有人、资产配置、股票 / 债券 / 基金持仓与行业 / 券种 / 基金类型分布、ETF 申赎清单与份额变动 |
+| 公募基金 | 基本资料、费率、基金经理（按姓名）与历任经理、净值（含复权与货币基金收益）、份额与规模、持有人结构、前十大持有人、资产配置、股票 / 债券 / 基金持仓与行业 / 券种 / 基金类型分布、ETF 申赎清单与份额变动、投资策略与运作要点（从招募说明书与定期报告提炼） |
 | 数据指标（EDE） | 证券级指标搜索；截面与时序（二维矩阵展平为宽表）；条件选股（变量绑指标 + 表达式筛选） |
 | 另类数据 | EDB 宏观与行业经济指标；题材指数基本信息与成分股 |
-| AI 能力 | 知识库检索、个股看点、一页通、投资逻辑、同业对比、投研线索、AI 专家情报（专家会议提炼的个股情报）、主题跟踪、业绩点评、观点辩证、管理层讨论、管理层情绪（业绩会问答的评分、结论与逐条依据） |
+| AI 能力 | 知识库检索、个股看点、一页通、边际变化、投资逻辑、同业对比、投研线索、AI 专家情报（专家会议提炼的个股情报）、主题跟踪、业绩点评、观点辩证、管理层讨论、管理层情绪（业绩会问答的评分、结论与逐条依据） |
 | 联网搜索与文件解析 | 投研定向的公开网页检索（信源分级、转载去重、可取正文）；本机 PDF 解析成 Markdown 正文与图片 |
 | 云盘与语音 | 网盘文件与文件夹（含新建 / 改名 / 移动 / 复制 / 删除与上传）、录音转写、我的会议、微信群消息（文档 / 图片 / 音频 / 视频可用 `gangtise_download` 下载）、自选股池（个人或所属租户；个人池可建池 / 改名 / 加股 / 移除 / 删池）、个股笔记（查询 / 新增 / 改写 / 删除） |
 
 ## 工具分档与选择
 
-工具分三档：**core**（96 个：股票投研主流程与各品种入口）、**extended**（31 个：债券发行明细、发行计划、行权安排、违约债券，管理层情绪 3 个，AI 专家情报，海外观点与海外观点账号搜索，指数成分股权重，板块资金流向，个股笔记 4 个，云盘管理与上传，文件解析与取结果，基金费率、规模、持有人、债券与基金持仓、ETF 申赎与份额等 11 个）、**legacy**（0.3.0 合并掉的 27 个旧工具，0.4.0 删除）。默认列出 core 与 extended 共 127 个。用环境变量 `GANGTISE_MCP_TOOLS` 选择，逗号分隔取并集：
+工具分三档：**core**（97 个：股票投研主流程与各品种入口）、**extended**（32 个：债券发行明细、发行计划、行权安排、违约债券，管理层情绪 3 个，AI 专家情报，海外观点与海外观点账号搜索，指数成分股权重，板块资金流向，个股笔记 4 个，云盘管理与上传，文件解析与取结果，基金费率、规模、持有人、债券与基金持仓、ETF 申赎与份额、投资策略与运作要点等 12 个）、**legacy**（0.3.0 合并掉的 27 个旧工具，0.4.0 删除）。默认列出 core 与 extended 共 129 个。用环境变量 `GANGTISE_MCP_TOOLS` 选择，逗号分隔取并集：
 
 | 写法 | 列出的工具 |
 |---|---|
@@ -78,12 +79,12 @@ README 仅列最近 5 个版本的一行摘要，完整明细见 [CHANGELOG.md](
 | `core` | 只列 core，上下文更省 |
 | `all,legacy` | 默认 + 旧工具（升级过渡用） |
 | `core,bond` | core + 债券全部 13 个 |
-| `core,fund` | core + 基金全部 18 个 |
+| `core,fund` | core + 基金全部 19 个 |
 | `-vault` | 默认去掉云盘、录音、会议、群消息、自选股池与个股笔记 |
 
 组名：`context` `lookup` `reference` `insight` `quote` `fundamental` `bond` `fund` `ai` `vault` `download` `alternative` `indicator` `tool` `response`，也可写单个工具名；前加 `-` 禁用。被禁用的工具既不列出也调不到。`gangtise_download` 属于 `download` 组，只选部分组时把 `download` 一并写上（如 `insight,download`）；禁用某一组或某个列表工具后（如 `-vault`），它也不下载对应的资源。`gangtise_current_date`、`gangtise_read_response`、`gangtise_securities_search` 始终启用。
 
-工具定义每次会话都会进入模型上下文，工具越多占用越大。只做股票投研、想省上下文时设 `core`（约少 34KB）。**Claude Code** 默认开启 MCP tool search，按需加载工具定义；设 `ENABLE_TOOL_SEARCH=false` 可关闭。`ANTHROPIC_BASE_URL` 指向非官方主机时默认不启用，代理支持 `tool_reference` 时可设 `ENABLE_TOOL_SEARCH=true` 开启（据 Claude Code 官方文档，核对于 2026-09-27）。
+工具定义每次会话都会进入模型上下文，工具越多占用越大。只做股票投研、想省上下文时设 `core`（约少 40KB）。**Claude Code** 默认开启 MCP tool search，按需加载工具定义；设 `ENABLE_TOOL_SEARCH=false` 可关闭。`ANTHROPIC_BASE_URL` 指向非官方主机时默认不启用，代理支持 `tool_reference` 时可设 `ENABLE_TOOL_SEARCH=true` 开启（据 Claude Code 官方文档，核对于 2026-09-27）。
 
 ### 从 0.2.x 升级
 
@@ -242,17 +243,17 @@ Get-ChildItem "$env:LOCALAPPDATA\npm-cache\_npx" -Recurse -Filter package.json |
 | `GANGTISE_ACCESS_KEY` | — | 开放平台 Access Key（与 SECRET_KEY 配对使用） |
 | `GANGTISE_SECRET_KEY` | — | 开放平台 Secret Key |
 | `GANGTISE_TOKEN` | — | 直接传 Bearer Token（优先于 Key/Secret，适合临时使用） |
-| `GANGTISE_BASE_URL` | `https://openapi.gangtise.com` | API 基础地址（旧域名 `https://open.gangtise.com` 仍可用）；用 `http://` 指向非本机地址时在 stderr 提示一次（AK / SK / token 会明文传输） |
+| `GANGTISE_BASE_URL` | `https://openapi.gangtise.com` | API 基础地址（旧域名 `https://open.gangtise.com` 仍可用）；用 `http://` 指向非本机地址时在 stderr 提示一次（AK / SK / token 会明文传输）；须带 `http://` 或 `https://`，否则启动即报错 |
 | `GANGTISE_PROXY` | — | 所在网络须经 HTTP 代理出网时设置：查询、下载与上传都经这个代理转发，写成 `http://代理主机:端口`，带账号写成 `http://用户名:密码@代理主机:端口`（特殊字符按 URL 编码）。只读这一个变量，不读 `HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY`；只写协议、主机与端口（PAC 文件地址不是代理地址）；写法不对或账号里的特殊字符没编码时启动即报错（不回显取值）。代理对隧道请求的应答限时 10 秒，端口不按 HTTP 代理应答时三次尝试后报错；代理临时回 429、500、502、503、504 时按退避重试。只有用户名或只有密码时同样发出认证 |
 | `GANGTISE_TIMEOUT_MS` | `30000` | 单次请求超时，十进制整数毫秒（1000–3600000）；无效值回退默认、超上限夹到上限，未按原值生效时在 stderr 提示一次 |
 | `GANGTISE_MCP_ASYNC_TIMEOUT_MS` | `55000` | 异步 AI 任务默认等待超时（毫秒）；保持在 MCP 客户端请求超时（约 60s）以下，超时返回 dataId 供 `*_check` 续查。需更长等待可调高本值或按调用传 `waitSeconds`（最大 180） |
-| `GANGTISE_TOKEN_CACHE_PATH` | `~/.config/gangtise/token.json` | Token 缓存文件路径 |
+| `GANGTISE_TOKEN_CACHE_PATH` | `~/.config/gangtise/token.json` | Token 缓存文件路径；`HOME` 为空又没设本变量时不缓存、每次启动重新登录 |
 | `GANGTISE_PAGE_CONCURRENCY` | `5` | 分页、全市场分片与逐只请求的并发数（1–32）；连接池随之放大，至少 16 |
 | `GANGTISE_MCP_GLOBAL_CONCURRENCY` | `max(16, 分页并发)` | 同时在飞的请求总数上限，跨所有调用共享，查询与传输（下载、上传）各自计数、各用各的连接（1–64）；默认与连接池同大，单次调用不受影响，只在多个调用同时分页 / 分片时封顶总量 |
 | `GANGTISE_INLINE_MAX_BYTES` | `65536` | 工具结果内联字节上限；超过则落盘为临时文件并返回可翻页的预览指针。默认 64KB（约 1.5–2 万 token）控制单次响应体积；批量导出可调大（最低 8192） |
 | `GANGTISE_MAX_DOWNLOAD_BYTES` | `1073741824` | 单个下载文件的字节上限（默认 1 GiB）。超出时在落盘前拒绝（有 `Content-Length`）或流式中止（无该头），避免一次超大下载占满临时磁盘。`/tmp` 较小的部署可调低（最低 1 MB） |
 | `GANGTISE_MCP_TOOLS` | `all` | 列出并启用哪些工具，逗号分隔取并集：`all` / `core` / `legacy`、工具组名或工具名；前加 `-` 禁用该组或该工具（不列出，也调不到），如 `-vault`；只写禁用项时以 `all` 为底。写法与组名见「工具分档与选择」。选了异步提交工具时其 `*_check` 一并启用；写错名字、禁用基础工具时启动即报错 |
-| `GANGTISE_MCP_COST_LIMIT` | `1000` | 积分预估保护的阈值：按条计费的多页拉取（`fetchAll`，或 `size` 超过单页上限）、按 ID 批量取观点正文与长日期区间的盈利预测，预估超过它时先报错给出估算，确认后传 `confirmCost: true`。`0` 关闭；非法值回退默认。单页请求不在保护范围内 |
+| `GANGTISE_MCP_COST_LIMIT` | `1000` | 积分预估保护的阈值：按条或按次计费的多页拉取（`fetchAll`，或 `size` 超过单页上限）、按 ID 批量取观点正文与长日期区间的盈利预测，预估超过它时先报错给出估算，确认后传 `confirmCost: true`。`0` 关闭；非法值回退默认。单页请求不在保护范围内 |
 | `GANGTISE_VERBOSE` | — | 设为 `1` 开启请求耗时日志（输出到 stderr） |
 
 变量设成空串（或只有空白）按未设置处理，MCP 配置里留空的可选项不会生效。
@@ -272,7 +273,7 @@ Get-ChildItem "$env:LOCALAPPDATA\npm-cache\_npx" -Recurse -Filter package.json |
 | `failed_items` | 批量写操作里有单条失败，其余照常生效：自选股池（加股 / 移除 / 删池）、个股笔记删除、云盘移动 / 复制 / 删除文件 | `failedItems`，逐条点名并附原因 |
 | `malformed_shards` / `malformed_securities` | 某一份响应里没有可合并的行，或列结构对不上 | `_malformed_shards` / `_malformed_securities` |
 | `part_partial` | 合并多份响应时，其中一份自带不完整标记但没有写原因 | — |
-| `short_page` / `page_cap` / `total_drift` / `total_capped` | 翻页没取满、撞到页数上限、翻页期间数据集变了、`total` 是上限值而非真实计数（含 `total` 触及接口偏移窗口、越过 `total` 的那一行被接口拒绝） | `page_cap` / `total_capped` 分别附带 `_page_cap` / `_total_capped`；其他原因不保证有独立详情字段 |
+| `short_page` / `page_cap` / `total_drift` / `total_capped` | 翻页没取满、撞到页数上限、翻页期间数据集变了、`total` 是上限值而非真实计数（含 `total` 触及接口偏移窗口、越过 `total` 的那一行被接口拒绝；按次计费的 `gangtise_fund_strategy_operation` 不为此多发一次请求，不标 `total_capped`） | `page_cap` / `total_capped` 分别附带 `_page_cap` / `_total_capped`；其他原因不保证有独立详情字段 |
 | `duplicate_rows` / `changed_rows` | 翻页排序键不唯一，同一行在相邻两页各出现一次（重复的已去掉，同样多的行没有取回）；同一 ID 在后面的页上内容变了（两版都保留） | `_duplicate_rows` / `_changed_rows` |
 | `window_cut` | 请求的行越过了接口的偏移窗口（`from + size` 上限），窗口外的没有取回 | `_window_cut` |
 | `missing_ids` / `unfetched_ids` | 按 ID 取观点全文时，有的 ID 没有正文（被跳过、不报错）；某一批请求失败，后面的 ID 没有取 | `missingIds` / `unfetchedIds` + `unfetchedError` |
@@ -282,7 +283,7 @@ Get-ChildItem "$env:LOCALAPPDATA\npm-cache\_npx" -Recurse -Filter package.json |
 
 拿到 `_partial` 后的常规处置：按标记指出的那几天 / 那几只 / 那几列缩小范围重拉，而不是把结果当完整集继续算。
 
-另有两个说明字段，不属于不完整标记：`_note`（如行情与债券行情 / 估值的最早一行晚于请求起点、没有返回任何行的代码、`fieldList` 自动补了哪几列，三大报表与十大股东的 `period` 含 `latest` 时取到所问范围之外的报告期、三大报表区间开头被账号可查范围截断）与 `_cost_probe`（为估算积分先取的那 1 条在正式拉取时又计了一次）。
+另有两个说明字段，不属于不完整标记：`_note`（如行情与债券行情 / 估值的最早一行晚于请求起点、没有返回任何行的代码、`fieldList` 自动补了哪几列，三大报表与十大股东的 `period` 含 `latest` 时取到所问范围之外的报告期）与 `_cost_probe`（为估算积分先取的那 1 条在正式拉取时又计了一次）。
 
 ## 大响应处理
 
